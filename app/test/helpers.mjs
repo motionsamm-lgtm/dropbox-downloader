@@ -65,9 +65,18 @@ export async function until(fn, {timeout = 60000, every = 50} = {}) {
   throw new Error('Timed out waiting for condition.');
 }
 
-export const settled = (engine, id, timeout) => until(() => {
-  const job = engine.jobs.get(id);
-  return job && !engine.running.has(id) && ['Completed', 'Failed', 'Paused', 'Quota', 'Interrupted'].includes(job.status) && job;
-}, {timeout});
+export const settled = async (engine, id, timeout) => {
+  try {
+    return await until(() => {
+      const job = engine.jobs.get(id);
+      return job && !engine.running.has(id) && ['Completed', 'Failed', 'Paused', 'Quota', 'Interrupted'].includes(job.status) && job;
+    }, {timeout});
+  } catch (error) {
+    const job = engine.jobs.get(id);
+    const log = await fs.readFile(path.join(engine.dataDir, 'jobs', id, 'download.log.txt'), 'utf8').catch(() => '');
+    throw new Error(`Timed out: ${job?.status} ${job?.message} ${JSON.stringify(job?.metrics)}
+${log.slice(-3000)}`);
+  }
+};
 
 export const readLog = async (root, id) => fs.readFile(path.join(root, 'data', 'jobs', id, 'download.log.txt'), 'utf8').catch(() => '');
