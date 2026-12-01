@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GOB — Retro theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&amp;family=DM+Sans:wght@400;500;700&amp;family=Silkscreen&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:#1E1A1D}
+*{box-sizing:border-box}
+a{color:#1E1A1D}a:hover{color:#000}
+button{font:inherit;color:#1E1A1D;cursor:pointer}
+.pop{transition:transform .12s ease,box-shadow .12s ease,background .25s ease}
+.pop:hover{transform:translate(-2px,-2px)}
+.pop:active{transform:translate(3px,3px);box-shadow:0 0 0 #1E1A1D !important}
+.card-in{animation:cardIn .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.tab-in{animation:fadeUp .3s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.bar{transition:width .7s ease}
+.stripes{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.4) 0 8px,transparent 8px 16px);background-size:22.6px 22.6px;animation:slide .9s linear infinite}
+@keyframes slide{to{background-position:22.6px 0}}
+.blink{animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.knob{transition:left .25s cubic-bezier(.3,1.5,.5,1)}
+input:focus{outline:none;box-shadow:4px 4px 0 #1E1A1D !important}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; padding: 32px 20px; transition: background .4s ease">
+<div class="card-in" style="max-width: 1180px; margin: 0 auto; background: #FFF8F2; border: 2.5px solid #1E1A1D; border-radius: 22px; box-shadow: 8px 8px 0 #1E1A1D; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-bottom: 2.5px solid #1E1A1D">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 40px; height: 40px; border: 2.5px solid #1E1A1D; border-radius: 11px; background: {{t.accent}}; box-shadow: 3px 3px 0 #1E1A1D; display: flex; align-items: center; justify-content: center; font-family: Silkscreen, monospace; font-size: 11px">GOB</div>
+<div>
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 21px; line-height: 1">GOB</div>
+<div style="font-family: Silkscreen, monospace; font-size: 10px; letter-spacing: 1px; color: #4A4248">GRAB OUR BYTES · 2.0 PREVIEW</div>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<button class="pop" aria-label="Minimize" style="width: 30px; height: 30px; border-radius: 50%; border: 2px solid #1E1A1D; background: #FFE9A8; box-shadow: 2px 2px 0 #1E1A1D; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="#1E1A1D" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button class="pop" aria-label="Maximize" style="width: 30px; height: 30px; border-radius: 50%; border: 2px solid #1E1A1D; background: {{t.accent}}; box-shadow: 2px 2px 0 #1E1A1D; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.5" y="2.5" width="7" height="7" rx="1.5" fill="none" stroke="#1E1A1D" stroke-width="2"></rect></svg></button>
+<button class="pop" aria-label="Close" style="width: 30px; height: 30px; border-radius: 50%; border: 2px solid #1E1A1D; background: #FF8A80; box-shadow: 2px 2px 0 #1E1A1D; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="#1E1A1D" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap">
+<nav style="flex: 1 1 210px; padding: 22px 18px; border-right: 2.5px solid #1E1A1D; display: flex; flex-direction: column; gap: 12px; background: #FFF1E6">
+<sc-for list="{{nav}}" as="item" hint-placeholder-count="3">
+<button class="pop" onClick="{{item.pick}}" style="display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 2.5px solid {{item.border}}; border-radius: 14px; background: {{item.bg}}; box-shadow: {{item.shadow}}; font-weight: 700; font-size: 15px; text-align: left">
+<span style="font-family: Silkscreen, monospace; font-size: 12px; width: 20px">{{item.glyph}}</span>{{item.label}}</button>
+</sc-for>
+<div style="margin-top: 18px; padding: 14px; border: 2.5px solid #1E1A1D; border-radius: 14px; background: #1E1A1D; color: #FFF8F2">
+<div style="font-family: Silkscreen, monospace; font-size: 10px; letter-spacing: 1px; color: {{t.screen}}">TOTAL SPEED</div>
+<div style="font-family: Silkscreen, monospace; font-size: 24px; margin-top: 6px; color: {{t.screen}}">{{totalSpeed}}</div>
+<div style="font-family: Silkscreen, monospace; font-size: 10px; margin-top: 6px; color: #CFC6CB">{{activeText}}<span class="blink"> _</span></div>
+</div>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; padding: 24px 28px 32px">
+
+<sc-if value="{{isDownloads}}" hint-placeholder-val="{{ true }}">
+<div class="tab-in" style="display: flex; flex-direction: column; gap: 22px">
+<section style="border: 2.5px solid #1E1A1D; border-radius: 20px; padding: 20px 22px; background: #FFFFFF; box-shadow: 6px 6px 0 {{t.shadow}}">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; letter-spacing: -0.5px">Paste a link, grab the bytes.</h1>
+<span style="font-family: Silkscreen, monospace; font-size: 10px; letter-spacing: 1px; padding: 5px 9px; border: 2px solid #1E1A1D; border-radius: 999px; background: #FFE9A8">DROPBOX · GOOGLE DRIVE</span>
+</div>
+<div style="display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap">
+<label for="link" style="position: absolute; left: -9999px">Share link</label>
+<input id="link" value="{{link}}" onChange="{{setLink}}" placeholder="https://www.dropbox.com/scl/fo/…  or  https://drive.google.com/drive/folders/…" style="flex: 1 1 320px; min-width: 0; height: 50px; padding: 0 16px; border: 2.5px solid #1E1A1D; border-radius: 14px; font: 500 15px 'DM Sans', sans-serif; background: #FFF8F2; transition: box-shadow .15s ease">
+<button class="pop" onClick="{{addJob}}" style="height: 50px; padding: 0 26px; border: 2.5px solid #1E1A1D; border-radius: 999px; background: {{t.accent}}; box-shadow: 4px 4px 0 #1E1A1D; font-weight: 700; font-size: 16px">Start download</button>
+</div>
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{ false }}">
+<div class="tab-in" style="margin-top: 10px; font-size: 14px; font-weight: 500; color: #B3261E">{{err}}</div>
+</sc-if>
+<div style="display: flex; gap: 18px; margin-top: 16px; flex-wrap: wrap; align-items: center">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px"><span style="color: #4A4248">Save to</span><b>D:\Footage</b><button class="pop" style="padding: 4px 10px; border: 2px solid #1E1A1D; border-radius: 999px; background: #FFF8F2; box-shadow: 2px 2px 0 #1E1A1D; font-size: 13px; font-weight: 700">Change</button></div>
+<button onClick="{{toggleBrutal}}" aria-pressed="{{brutal}}" style="display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font-size: 14px; font-weight: 700">
+<span style="position: relative; width: 46px; height: 26px; border: 2.5px solid #1E1A1D; border-radius: 999px; background: {{brutalTrack}}; transition: background .25s ease"><span class="knob" style="position: absolute; top: 2px; left: {{brutalKnob}}; width: 17px; height: 17px; border-radius: 50%; background: #FFF8F2; border: 2px solid #1E1A1D"></span></span>Brutal speed</button>
+<div style="display: flex; border: 2.5px solid #1E1A1D; border-radius: 999px; overflow: hidden; font-size: 13px; font-weight: 700">
+<button onClick="{{pickFolder}}" style="padding: 6px 14px; border: 0; background: {{folderBg}}; transition: background .2s ease">Folder</button>
+<button onClick="{{pickZip}}" style="padding: 6px 14px; border: 0; border-left: 2.5px solid #1E1A1D; background: {{zipBg}}; transition: background .2s ease">One ZIP</button>
+</div>
+</div>
+</section>
+
+<div style="display: flex; align-items: center; justify-content: space-between">
+<h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 22px">Queue <span style="font-family: Silkscreen, monospace; font-size: 13px; font-weight: 400">[{{jobCount}}]</span></h2>
+<button class="pop" onClick="{{pauseAll}}" style="padding: 7px 16px; border: 2.5px solid #1E1A1D; border-radius: 999px; background: #FFE9A8; box-shadow: 3px 3px 0 #1E1A1D; font-weight: 700; font-size: 14px">{{pauseAllLabel}}</button>
+</div>
+
+<sc-for list="{{jobs}}" as="job" hint-placeholder-count="3">
+<article class="card-in" style="border: 2.5px solid #1E1A1D; border-radius: 18px; padding: 16px 18px; background: #FFFFFF; box-shadow: 5px 5px 0 {{t.shadow}}">
+<div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+<div style="width: 44px; height: 44px; flex: none; border: 2.5px solid #1E1A1D; border-radius: 12px; background: {{job.provBg}}; display: flex; align-items: center; justify-content: center; font-family: Silkscreen, monospace; font-size: 18px">{{job.provLetter}}</div>
+<div style="flex: 1 1 220px; min-width: 0">
+<div style="font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{job.name}}</div>
+<div style="font-size: 13px; color: #4A4248; margin-top: 2px">{{job.meta}}</div>
+</div>
+<span style="font-family: Silkscreen, monospace; font-size: 11px; padding: 5px 9px; border: 2px solid #1E1A1D; border-radius: 999px; background: {{job.statusBg}}">{{job.status}}</span>
+<sc-if value="{{job.canToggle}}" hint-placeholder-val="{{ true }}">
+<button class="pop" onClick="{{job.toggle}}" style="padding: 7px 14px; border: 2.5px solid #1E1A1D; border-radius: 999px; background: #FFF8F2; box-shadow: 3px 3px 0 #1E1A1D; font-weight: 700; font-size: 14px">{{job.toggleLabel}}</button>
+</sc-if>
+<button class="pop" onClick="{{job.remove}}" aria-label="Remove from list" style="width: 36px; height: 36px; padding: 0; border: 2.5px solid #1E1A1D; border-radius: 50%; background: #FFF8F2; box-shadow: 3px 3px 0 #1E1A1D; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="#1E1A1D" stroke-width="2" stroke-linecap="round"></path></svg></button>
+</div>
+<div style="margin-top: 14px; height: 20px; border: 2.5px solid #1E1A1D; border-radius: 999px; background: #FFF1E6; overflow: hidden">
+<div class="{{job.barClass}}" style="height: 100%; width: {{job.barWidth}}; background-color: {{job.fill}}; border-right: 2.5px solid #1E1A1D"></div>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 9px; font-family: Silkscreen, monospace; font-size: 11px; color: #4A4248">
+<span>{{job.readout}}</span>
+<sc-if value="{{job.hasKids}}" hint-placeholder-val="{{ false }}">
+<button onClick="{{job.toggleOpen}}" style="border: 0; background: none; padding: 0; font-family: Silkscreen, monospace; font-size: 11px; text-decoration: underline">{{job.openLabel}}</button>
+</sc-if>
+</div>
+<sc-if value="{{job.isOpen}}" hint-placeholder-val="{{ false }}">
+<div class="tab-in" style="margin-top: 12px; border-top: 2px dashed #1E1A1D; padding-top: 10px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{job.kids}}" as="kid" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px">
+<span style="flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{kid.n}}</span>
+<div style="flex: 0 1 160px; height: 10px; border: 2px solid #1E1A1D; border-radius: 999px; overflow: hidden; background: #FFF1E6"><div class="bar" style="height: 100%; width: {{kid.w}}; background: {{job.fill}}"></div></div>
+<span style="width: 52px; text-align: right; font-family: Silkscreen, monospace; font-size: 11px">{{kid.p}}</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isHistory}}" hint-placeholder-val="{{ false }}">
+<div class="tab-in">
+<h1 style="margin: 0 0 18px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px">History</h1>
+<div style="border: 2.5px solid #1E1A1D; border-radius: 18px; overflow: hidden; background: #FFFFFF; box-shadow: 5px 5px 0 {{t.shadow}}">
+<sc-for list="{{history}}" as="h" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-bottom: 2px solid #1E1A1D; flex-wrap: wrap">
+<span style="width: 30px; height: 30px; flex: none; border: 2px solid #1E1A1D; border-radius: 9px; background: {{h.provBg}}; display: flex; align-items: center; justify-content: center; font-family: Silkscreen, monospace; font-size: 13px">{{h.l}}</span>
+<div style="flex: 1 1 220px; min-width: 0"><div style="font-weight: 700">{{h.name}}</div><div style="font-size: 13px; color: #4A4248">{{h.meta}}</div></div>
+<span style="font-family: Silkscreen, monospace; font-size: 11px; padding: 4px 8px; border: 2px solid #1E1A1D; border-radius: 999px; background: {{h.bg}}">{{h.status}}</span>
+<button class="pop" style="padding: 6px 12px; border: 2px solid #1E1A1D; border-radius: 999px; background: #FFF8F2; box-shadow: 2px 2px 0 #1E1A1D; font-size: 13px; font-weight: 700">Open log</button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+<div class="tab-in" style="display: flex; flex-direction: column; gap: 22px">
+<h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px">Settings</h1>
+<section style="border: 2.5px solid #1E1A1D; border-radius: 18px; padding: 18px 20px; background: #FFFFFF; box-shadow: 5px 5px 0 {{t.shadow}}">
+<h2 style="margin: 0 0 14px; font-size: 17px">Theme</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px">
+<sc-for list="{{themes}}" as="th" hint-placeholder-count="3">
+<button class="pop" onClick="{{th.pick}}" aria-pressed="{{th.on}}" style="padding: 10px; border: {{th.ring}}; border-radius: 14px; background: #FFF8F2; box-shadow: 3px 3px 0 #1E1A1D; text-align: left">
+<div style="height: 56px; border: 2px solid #1E1A1D; border-radius: 9px; background: {{th.bg}}; display: flex; align-items: flex-end; gap: 6px; padding: 8px"><span style="width: 22px; height: 14px; border: 2px solid #1E1A1D; border-radius: 999px; background: {{th.accent}}"></span><span style="width: 14px; height: 14px; border: 2px solid #1E1A1D; border-radius: 4px; background: {{th.shadow}}"></span></div>
+<div style="font-weight: 700; font-size: 14px; margin-top: 8px">{{th.name}}</div>
+</button>
+</sc-for>
+</div>
+</section>
+<section style="border: 2.5px solid #1E1A1D; border-radius: 18px; padding: 18px 20px; background: #FFFFFF; box-shadow: 5px 5px 0 {{t.shadow}}; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 17px">Transfers</h2>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>Connections per file</span>
+<div style="display: flex; align-items: center; gap: 10px"><button class="pop" onClick="{{connDown}}" aria-label="Fewer connections" style="width: 32px; height: 32px; padding: 0; border: 2px solid #1E1A1D; border-radius: 50%; background: #FFF8F2; box-shadow: 2px 2px 0 #1E1A1D; font-weight: 700">−</button><span style="font-family: Silkscreen, monospace; font-size: 18px; width: 28px; text-align: center">{{conns}}</span><button class="pop" onClick="{{connUp}}" aria-label="More connections" style="width: 32px; height: 32px; padding: 0; border: 2px solid #1E1A1D; border-radius: 50%; background: #FFF8F2; box-shadow: 2px 2px 0 #1E1A1D; font-weight: 700">+</button></div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span>Notify me when a download finishes</span>
+<button onClick="{{toggleNotify}}" aria-label="Notifications" aria-pressed="{{notify}}" style="position: relative; width: 46px; height: 26px; padding: 0; border: 2.5px solid #1E1A1D; border-radius: 999px; background: {{notifyTrack}}; transition: background .25s ease"><span class="knob" style="position: absolute; top: 2px; left: {{notifyKnob}}; width: 17px; height: 17px; border-radius: 50%; background: #FFF8F2; border: 2px solid #1E1A1D"></span></button></div>
+</section>
+<section style="border: 2.5px solid #1E1A1D; border-radius: 18px; padding: 18px 20px; background: #FFFFFF; box-shadow: 5px 5px 0 {{t.shadow}}; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap">
+<div><h2 style="margin: 0; font-size: 17px">Google account</h2><div style="font-size: 14px; color: #4A4248; margin-top: 4px">Sign in so Drive downloads use your own account and quota.</div></div>
+<button class="pop" style="padding: 10px 18px; border: 2.5px solid #1E1A1D; border-radius: 999px; background: {{t.accent}}; box-shadow: 4px 4px 0 #1E1A1D; font-weight: 700">Sign in with Google</button>
+</section>
+</div>
+</sc-if>
+
+</main>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":980}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tab: 'downloads', link: '', err: '', theme: 'pink', brutal: true, zip: false, notify: true, conns: 8,
+      open: { f1: true },
+      jobs: [
+        { id: 'f1', name: 'Brand Reel Footage', provider: 'Dropbox', kind: 'Folder', files: 142, gb: 64.2, pct: 47, base: 38, speed: 38.2, paused: false,
+          kids: [ { n: 'A-CAM/C0042.MP4', gb: 6.1, pct: 100 }, { n: 'A-CAM/C0043.MP4', gb: 5.8, pct: 72 }, { n: 'B-CAM/C0101.MP4', gb: 4.9, pct: 31 }, { n: 'AUDIO/Zoom_Day1.wav', gb: 1.2, pct: 0 } ] },
+        { id: 'f2', name: 'Podcast Ep 12 RAW', provider: 'Google Drive', kind: 'Folder', files: 38, gb: 212.6, pct: 12, base: 24, speed: 0, paused: true,
+          kids: [ { n: 'CAM1/EP12_CAM1_001.MOV', gb: 22.4, pct: 100 }, { n: 'CAM1/EP12_CAM1_002.MOV', gb: 21.9, pct: 18 }, { n: 'CAM2/EP12_CAM2_001.MOV', gb: 22.1, pct: 0 } ] },
+        { id: 'f3', name: 'Client_Interview_4K.mov', provider: 'Dropbox', kind: 'File', gb: 18.4, pct: 100, base: 30, speed: 0, paused: false }
+      ]
+    };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 700); }
+  componentWillUnmount() { clearInterval(this.timer); }
+  tick() {
+    const jobs = this.state.jobs.map((j) => {
+      if (j.paused || j.pct >= 100) return j.pct >= 100 ? { ...j, speed: 0 } : j;
+      const inc = (0.5 + Math.random() * 0.5) * (14 / j.gb);
+      const pct = Math.min(100, j.pct + inc);
+      let kids = j.kids;
+      if (kids) {
+        let left = true;
+        kids = kids.map((k) => { if (left && k.pct < 100) { left = false; return { ...k, pct: Math.min(100, k.pct + inc * (j.gb / k.gb) * 0.5) }; } return k; });
+        if (pct >= 100) kids = kids.map((k) => ({ ...k, pct: 100 }));
+      }
+      return { ...j, pct, kids, speed: pct >= 100 ? 0 : j.base * (0.85 + Math.random() * 0.3) };
+    });
+    this.setState({ jobs });
+  }
+  addJob() {
+    const link = this.state.link.trim();
+    if (!link) return this.setState({ err: 'Paste a Dropbox or Google Drive link first.' });
+    const drive = /drive\.google\.com/.test(link);
+    if (!drive && !/dropbox\.com/.test(link)) return this.setState({ err: 'That doesn\u2019t look like a Dropbox or Google Drive link.' });
+    const folder = /\/fo\/|\/folders\//.test(link);
+    const last = decodeURIComponent(link.split('?')[0].split('/').filter(Boolean).pop() || '');
+    const name = !folder && /\.[a-z0-9]{2,5}$/i.test(last) ? last : (folder ? 'New shared folder' : 'New file');
+    const gb = Math.round((2 + Math.random() * 10) * 10) / 10;
+    const job = { id: 'n' + Date.now(), name, provider: drive ? 'Google Drive' : 'Dropbox', kind: folder ? 'Folder' : 'File', files: folder ? 12 : 0, gb, pct: 0, base: this.state.brutal ? 42 : 18, speed: 0, paused: false };
+    this.setState({ jobs: [job, ...this.state.jobs], link: '', err: '' });
+  }
+  renderVals() {
+    const s = this.state;
+    const themes = {
+      pink: { name: 'Retro Pink', bg: '#FF8AD8', shadow: '#5BBFBA', accent: '#D9B8FF', fill: '#5BBFBA', screen: '#7FE3DC' },
+      coral: { name: '80s Coral', bg: '#FF5A4E', shadow: '#1E1A1D', accent: '#FFE9A8', fill: '#FF5A4E', screen: '#FFB199' },
+      matte: { name: 'Night Matte', bg: '#2A2629', shadow: '#FF8AD8', accent: '#D9B8FF', fill: '#FF8AD8', screen: '#FF8AD8' }
+    };
+    const t = themes[s.theme];
+    const set = (patch) => () => this.setState(patch);
+    const nav = [ ['downloads', 'Downloads', '↓'], ['history', 'History', '≡'], ['settings', 'Settings', '⚙'] ].map(([id, label, glyph]) => {
+      const on = s.tab === id;
+      return { label, glyph, pick: set({ tab: id }), bg: on ? t.accent : 'transparent', border: on ? '#1E1A1D' : 'transparent', shadow: on ? '3px 3px 0 #1E1A1D' : 'none' };
+    });
+    let total = 0; let active = 0;
+    const statusBg = { DOWNLOADING: t.accent, PAUSED: '#FFE9A8', VERIFIED: '#BDEBD9' };
+    const jobs = s.jobs.map((j) => {
+      const done = j.pct >= 100; const running = !done && !j.paused;
+      if (running) { total += j.speed; active += 1; }
+      const pct = Math.floor(j.pct);
+      const mins = j.speed ? Math.max(1, Math.round(((100 - j.pct) / 100) * j.gb * 1024 / j.speed / 60)) : 0;
+      const status = done ? 'VERIFIED' : j.paused ? 'PAUSED' : 'DOWNLOADING';
+      const readout = done ? 'VERIFIED · SAVED TO D:\\FOOTAGE' : j.paused ? pct + '% · PAUSED · PROGRESS SAVED' : pct + '% · ' + j.speed.toFixed(1) + ' MB/S · ' + mins + ' MIN LEFT · ' + s.conns + ' CONN';
+      const hasKids = !!j.kids; const isOpen = hasKids && !!s.open[j.id];
+      return {
+        name: j.name, provLetter: j.provider === 'Dropbox' ? 'DB' : 'GD', provBg: j.provider === 'Dropbox' ? '#A9DDF7' : '#FFE9A8',
+        meta: j.kind + (j.files ? ' · ' + j.files + ' files' : '') + ' · ' + j.gb + ' GB · ' + j.provider,
+        status, statusBg: statusBg[status], readout, fill: t.fill, barWidth: j.pct + '%', barClass: running ? 'bar stripes' : 'bar',
+        canToggle: !done, toggleLabel: j.paused ? 'Resume' : 'Pause',
+        toggle: () => this.setState({ jobs: this.state.jobs.map((x) => x.id === j.id ? { ...x, paused: !x.paused, speed: 0 } : x) }),
+        remove: () => this.setState({ jobs: this.state.jobs.filter((x) => x.id !== j.id) }),
+        hasKids, isOpen, openLabel: isOpen ? 'HIDE FILES' : 'SHOW FILES',
+        toggleOpen: () => this.setState({ open: { ...this.state.open, [j.id]: !this.state.open[j.id] } }),
+        kids: (j.kids || []).map((k) => ({ n: k.n, w: k.pct + '%', p: k.pct >= 100 ? 'DONE' : Math.floor(k.pct) + '%' }))
+      };
+    });
+    const anyRunning = s.jobs.some((j) => j.pct < 100 && !j.paused);
+    const history = [
+      { l: 'DB', provBg: '#A9DDF7', name: 'Client_Interview_4K.mov', meta: '18.4 GB · Today, 13:42', status: 'DONE', bg: '#BDEBD9' },
+      { l: 'GD', provBg: '#FFE9A8', name: 'Moodboard Assets', meta: 'Folder · 64 files · 3.1 GB · Yesterday', status: 'DONE', bg: '#BDEBD9' },
+      { l: 'DB', provBg: '#A9DDF7', name: 'Wedding_Teaser_Selects', meta: 'Folder · 22 files · 41.0 GB · Nov 27', status: 'DONE', bg: '#BDEBD9' },
+      { l: 'GD', provBg: '#FFE9A8', name: 'Podcast Ep 11 RAW', meta: 'Folder · 5 files · 7.5 GB · Nov 27', status: 'RETRYING', bg: '#FFE9A8' }
+    ];
+    return {
+      t, nav, jobs, history, link: s.link, err: s.err, hasErr: !!s.err, brutal: s.brutal, notify: s.notify, conns: s.conns,
+      isDownloads: s.tab === 'downloads', isHistory: s.tab === 'history', isSettings: s.tab === 'settings',
+      setLink: (e) => this.setState({ link: e.target.value, err: '' }),
+      addJob: () => this.addJob(),
+      toggleBrutal: set({ brutal: !s.brutal }), brutalTrack: s.brutal ? t.fill : '#E4DAD2', brutalKnob: s.brutal ? '22px' : '2px',
+      toggleNotify: set({ notify: !s.notify }), notifyTrack: s.notify ? t.fill : '#E4DAD2', notifyKnob: s.notify ? '22px' : '2px',
+      pickFolder: set({ zip: false }), pickZip: set({ zip: true }), folderBg: s.zip ? '#FFF8F2' : t.accent, zipBg: s.zip ? t.accent : '#FFF8F2',
+      jobCount: s.jobs.length, pauseAllLabel: anyRunning ? 'Pause all' : 'Resume all',
+      pauseAll: () => this.setState({ jobs: this.state.jobs.map((j) => j.pct >= 100 ? j : { ...j, paused: anyRunning, speed: 0 }) }),
+      totalSpeed: total.toFixed(1) + ' MB/S', activeText: active + ' ACTIVE · ' + s.conns + ' CONN',
+      connDown: set({ conns: Math.max(1, s.conns - 1) }), connUp: set({ conns: Math.min(16, s.conns + 1) }),
+      themes: Object.keys(themes).map((k) => ({ ...themes[k], on: s.theme === k, ring: s.theme === k ? '3px solid #1E1A1D' : '2px solid #1E1A1D', pick: set({ theme: k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
