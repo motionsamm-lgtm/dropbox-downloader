@@ -1,20 +1,19 @@
 # GOB 2.0 — progress log
 
-Running log for the build plan in `docs/GOB-2-BUILD-PLAN.md`. If a session is interrupted, continue from "Next".
+Running log for `docs/GOB-2-BUILD-PLAN.md`. If a session is interrupted, continue from "Next".
 
-## Done
-- 2026-12-01 — Branch `gob-2` from `main`, merged `gob-2-landing-page`.
-- 2026-12-01 — Phase 1: `app/` Electron scaffold (pinned versions), aria2 JSON-RPC wrapper (`app/main/engine/aria2.mjs`).
-- 2026-12-01 — Phase 2–4: engine ported and split into modules (`dropbox`, `gdrive`, `probe`, `verify`, `zip`, `store`, `scheduler`, `downloader`).
-  - Dropbox: dl=1/raw=1, direct links, range probe, relaxed identity (size + prefix; ETag only warns), folder listing, safe names, link/junction refusal, FAT32 4 GB check, free-space check, rename retries, one-stream fallback, folder ZIP after verification.
-  - Speed: several jobs at once (default 2), adaptive connections (halve on 429/503, +2 after 60 s calm, never pinned to 1), unlimited retries with backoff capped at 60 s, `--lowest-speed-limit=20K` stall fix, parallel folder files with a shared connection budget.
-  - Drive: downloads via `drive.usercontent.google.com` (no API key on media), virus-scan form handling, quota → "Quota (retry later)", "automated queries"/429 → Drive-only cooldown 2/5/15/30 min with live countdown, "Paused by Google" after 6 in a row, API media route tried once as fallback, MD5 verification.
-  - Tests: `app/test` — 23 integration tests (real aria2 vs local fixture server) + listing/Drive/unit tests, all passing on Windows.
+## Done (1 Dec 2026)
+- Branch `gob-2` from `main`, merged `gob-2-landing-page` (including Sam's plan update).
+- Phase 1–4: Electron app in `app/`, aria2 JSON-RPC engine, Dropbox port, scheduler/speed fixes, no-sign-in Drive downloader with cooldowns and quota handling, 1.x partial resume. 52 automated tests pass.
+- Phase 5: retro UI (all screens, three themes, dialogs, drag-and-drop, clipboard detection, tray, notifications, taskbar progress, keep-awake, sleep/network holds).
+- Phase 6: updater (same manifest; Inno flags), Inno Setup installer with 1.x AppId, Mac ad-hoc signed ZIPs in the `GOB for Mac/GOB.app` layout, new release workflow with upgrade gates, 1.x moved to `legacy/`.
+- Phase 7 (local part): real Dropbox, real Drive (once per file), 1.2.4 vs 2.0 speed, UI checks. See `docs/GOB-2-TEST-REPORT.md`.
 
 ## Next
-- Phase 5: Electron main process (frameless window, tray, IPC, power/network handling) + retro UI.
-- Phase 6: updater, electron-builder installers, release workflow.
-- Phase 7–8: full test pass, release, landing page.
+1. Push `gob-2`, open PR "GOB 2.0" (needs GitHub login on this PC: `gh auth login`).
+2. Check the `GOB_DRIVE_API_KEY` secret exists; run the release workflow from `gob-2` with publish off (builds + all gates incl. 1.2.4 → 2.0 upgrade on Windows/Mac).
+3. Final real Drive check with the built release app after Google's quota resets (once per file per day).
+4. Merge to `main`, run the release workflow with publish on (`gob-v2.0.0`), update landing page with real screenshots, enable Pages.
 
 ## Blocked / needs Sam
-- GitHub: this PC has no stored GitHub login, so pushing and releasing need `gh auth login` once (stop condition 2). Work is committed locally until then.
+- No GitHub login on this PC, so nothing can be pushed or released yet (stop condition 2).
