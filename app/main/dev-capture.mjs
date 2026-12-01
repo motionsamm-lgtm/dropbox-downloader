@@ -19,7 +19,8 @@ export async function captureAll(win, dir) {
   const only = (process.env.GOB_CAPTURE_ONLY || '').split(',').filter(Boolean);
   const sizes = only.includes('full') ? [['full', null]] : [['980x680', [980, 680]], ['full', null]];
   win.show();
-  for (const [label, size] of sizes) {
+  if (process.env.GOB_CAPTURE_SIZE) { win.unmaximize(); win.setSize(...process.env.GOB_CAPTURE_SIZE.split('x').map(Number)); }
+  for (const [label, size] of process.env.GOB_CAPTURE_SIZE ? [] : sizes) {
     if (size) { win.unmaximize(); win.setSize(...size); } else win.maximize();
     for (const theme of ['pink', 'coral', 'matte']) {
       await js(`window.gob.setSettings({theme:'${theme}'}).then(s=>{document.documentElement.dataset.theme=s.theme})`);

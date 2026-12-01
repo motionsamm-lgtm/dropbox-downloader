@@ -74,9 +74,9 @@ footer{padding:40px 0 60px;text-align:center;font-size:14px}
 </nav>
 <header class="hero">
 <div>
-<span class="chip px">FREE · WINDOWS + MAC</span>
+<span class="chip px">NEW: GOB 2.0 · FREE · WINDOWS + MAC</span>
 <h1 style="margin-top:18px">Grab every byte. No stopping at 99%.</h1>
-<p>GOB downloads big Dropbox and Google Drive files and folders at full speed, picks up where it left off when your connection drops, and checks every file before it's saved.</p>
+<p>GOB downloads big Dropbox and Google Drive files and folders fast, several at once, carries on by itself when your connection drops, and checks every file before it's saved.</p>
 <div class="cta">
 <a class="btn" href="#download">Download GOB <small>FREE</small></a>
 <a class="btn alt" href="#how">How it works</a>
@@ -105,13 +105,24 @@ footer{padding:40px 0 60px;text-align:center;font-size:14px}
 </div>
 </section>
 
+<section>
+<div class="wrap">
+<h2 class="sec-title reveal">See it in action</h2>
+<div class="card reveal" style="padding:14px;box-shadow:8px 8px 0 var(--ink)"><img src="screenshots/gob-2-downloads.png" alt="GOB 2.0 downloading a Dropbox folder: progress bar, per-file list and total speed readout" style="display:block;width:100%;height:auto;border-radius:12px"></div>
+<div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px">
+<div class="card reveal" style="padding:12px"><img src="screenshots/gob-2-history.png" alt="GOB 2.0 History screen" style="display:block;width:100%;height:auto;border-radius:10px"></div>
+<div class="card reveal" style="padding:12px"><img src="screenshots/gob-2-settings-coral.png" alt="GOB 2.0 Settings in the 80s Coral theme" style="display:block;width:100%;height:auto;border-radius:10px"></div>
+</div>
+</div>
+</section>
+
 <section id="how">
 <div class="wrap">
 <h2 class="sec-title reveal">Three steps. That's it.</h2>
 <div class="steps">
 <div class="card step reveal"><h3>Copy the share link</h3><p>From Dropbox or Google Drive, for a single file or a whole folder. It must be shared with "anyone with the link".</p></div>
 <div class="card step reveal"><h3>Paste it into GOB</h3><p>GOB works out whether it's a file or a folder and where it's from. Pick a save folder and press Start.</p></div>
-<div class="card step reveal"><h3>Walk away</h3><p>Close the lid, lose Wi-Fi, come back tomorrow. Press Resume and GOB carries on from where it stopped.</p></div>
+<div class="card step reveal"><h3>Walk away</h3><p>Close the lid, lose Wi-Fi, quit GOB. When the connection or the app comes back, GOB carries on from where it stopped.</p></div>
 </div>
 </div>
 </section>
@@ -120,9 +131,9 @@ footer{padding:40px 0 60px;text-align:center;font-size:14px}
 <div class="wrap">
 <h2 class="sec-title reveal">Get GOB</h2>
 <div class="dl">
-<div class="card reveal"><span class="chip px">WINDOWS</span><h3>Windows 10 / 11</h3><p>Run the installer, choose Install, then open GOB from the Start menu.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Setup.exe">Download for Windows</a></div>
-<div class="card reveal"><span class="chip px" style="background:var(--lav)">MAC · M-SERIES</span><h3>Apple Silicon</h3><p>For Macs with M1, M2, M3 or M4 chips. Needs macOS 14 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Apple-Silicon.zip">Download for Mac</a></div>
-<div class="card reveal"><span class="chip px" style="background:#A9DDF7">MAC · INTEL</span><h3>Intel Mac</h3><p>For older Macs with an Intel processor. Needs macOS 14 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Intel.zip">Download for Intel</a></div>
+<div class="card reveal"><span class="chip px">WINDOWS</span><h3>Windows 10 / 11</h3><p>Run the installer; GOB opens when it's done and lives in the Start menu. Already have GOB 1.x? Use Update GOB in the app.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Setup.exe">Download for Windows</a></div>
+<div class="card reveal"><span class="chip px" style="background:var(--lav)">MAC · M-SERIES</span><h3>Apple Silicon</h3><p>For Macs with M1, M2, M3 or M4 chips. Needs macOS 12 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Apple-Silicon.zip">Download for Mac</a></div>
+<div class="card reveal"><span class="chip px" style="background:#A9DDF7">MAC · INTEL</span><h3>Intel Mac</h3><p>For older Macs with an Intel processor. Needs macOS 12 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Intel.zip">Download for Intel</a></div>
 </div>
 <p style="margin-top:26px"><a href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases">All versions and release notes</a></p>
 </div>
@@ -134,6 +145,7 @@ footer{padding:40px 0 60px;text-align:center;font-size:14px}
 <details class="reveal"><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>Yes. GOB is free and isn't signed with a paid certificate, so Windows warns about it. Click "More info", then "Run anyway".</p></details>
 <details class="reveal"><summary>The Mac says it can't open GOB.</summary><p>Move GOB.app into Applications, then right-click it and choose Open the first time. After that it opens normally.</p></details>
 <details class="reveal"><summary>Do I need a Dropbox or Google account?</summary><p>No. GOB works with links shared as "anyone with the link". Private links that need a sign-in won't work.</p></details>
+<details class="reveal"><summary>How does Google Drive work without signing in?</summary><p>GOB downloads public Drive links ("Anyone with the link") the same way your browser does, and checks each file against Google's own fingerprint. Google limits how often very popular files can be downloaded and may slow down heavy use from one connection. When that happens GOB waits with a countdown and continues by itself, or marks the file "Quota (retry later)" and keeps going with the rest. Google Docs, Sheets and Slides aren't downloaded.</p></details>
 <details class="reveal"><summary>Does it cost anything?</summary><p>No. GOB is free.</p></details>
 </div>
 </section>
