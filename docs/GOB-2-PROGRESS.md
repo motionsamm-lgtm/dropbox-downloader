@@ -13,9 +13,9 @@ Running log for `docs/GOB-2-BUILD-PLAN.md`. If a session is interrupted, continu
 - Release workflow (publish off), run 46667046860: tests on Linux/Windows/Mac, Windows Inno build, smoke test, real Dropbox pause/restart, **1.2.4 → 2.0 upgrade with 1.2.4's own updater: pass**, Defender scan, Intel Mac build + Mac upgrade helper: pass. CI fixes on the way: slower fixture files for fast runners, aria2 download retries, fail-fast Windows test step, Inno Setup installed on the runner, ISCC path fix.
 
 ## Next
-1. Apple Silicon Mac job: GitHub gave it no runner 6 times on 1 Dec (`macos-latest` x4, `macos-15`, `macos-26`: "not acquired ... capacity constraints"). Everything else passed in runs 46667046860, 46673254046, 46676592888. Waiting for Sam's choice: retry later, or cross-build on Intel like 1.2.4 did.
+1. Apple Silicon Mac job: GitHub gave it no runner 6 times on 1 Dec (`macos-latest` x4, `macos-15`, `macos-26`: "not acquired ... capacity constraints"). Everything else passed in runs 46667046860, 46673254046, 46676592888. Sam chose (1 Dec): retry tomorrow, 2 Dec, together with the real Drive check. No cross-build.
 2. Final real Drive check with the built release app after Google's quota resets (once per file per day; earliest 2 Dec).
 3. Merge to `main`, run the release workflow with publish on (`gob-v2.0.0`), enable Pages.
 
 ## Blocked / needs Sam
-- Apple Silicon build/test runner (see Next 1).
+- Nothing; retrying on 2 Dec.
