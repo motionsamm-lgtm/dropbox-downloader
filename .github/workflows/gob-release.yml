@@ -76,7 +76,10 @@ jobs:
         with: {python-version: '3.12'}
       - name: Install, fetch verified aria2, run tests
         working-directory: app
+        timeout-minutes: 20
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           npm ci
           node scripts/fetch-aria2.mjs
           npm test

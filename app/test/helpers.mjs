@@ -46,7 +46,12 @@ export async function setup(t, {files = {}, settings = {}, gate, manifest, apiKe
     await engine.load();
     return engine;
   };
-  const engine = await make();
+  let engine;
+  try { engine = await make(); } catch (error) {
+    await fx.close();
+    await fs.rm(root, {recursive: true, force: true}).catch(() => {});
+    throw error;
+  }
   t.after(async () => {
     await engine.shutdown();
     await fx.close();
