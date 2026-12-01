@@ -77,7 +77,7 @@ test('a mid-transfer disconnect recovers automatically', async t => {
 
 test('a changed ETag with identical bytes is only a warning after pause and resume', async t => {
   const {engine, dest, fx, root} = await setup(t);
-  const id = await start(engine, dest, `${fx.base}/etag/tagged.bin?size=8000000&delay=15`);
+  const id = await start(engine, dest, `${fx.base}/etag/tagged.bin?size=40000000&delay=40`);
   await until(() => (engine.jobs.get(id).metrics?.done || 0) > 500000);
   await engine.pause(id);
   assert.equal(engine.jobs.get(id).status, 'Paused');
@@ -85,12 +85,12 @@ test('a changed ETag with identical bytes is only a warning after pause and resu
   const job = await settled(engine, id);
   assert.equal(job.status, 'Completed', job.message);
   assert.match(await readLog(root, id), /new ETag, but size and first bytes match/);
-  await expectFile(path.join(dest, 'tagged.bin'), 'tagged.bin', 8000000);
+  await expectFile(path.join(dest, 'tagged.bin'), 'tagged.bin', 40000000);
 });
 
 test('changed content is refused with a clear message and the partial is kept', async t => {
   const {engine, dest, fx} = await setup(t);
-  const id = await start(engine, dest, `${fx.base}/changed/moving.bin?size=8000000&delay=15`);
+  const id = await start(engine, dest, `${fx.base}/changed/moving.bin?size=40000000&delay=40`);
   await until(() => (engine.jobs.get(id).metrics?.done || 0) > 300000);
   await engine.pause(id);
   await engine.resume(id);
