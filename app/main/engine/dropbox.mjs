@@ -185,3 +185,18 @@ export async function listDropboxFolder(link,{signal,request=fetch,sleep=delay,o
  }
  return {schema:1,source:root.url,files,directories,listedAt:new Date().toISOString()};
 }
+
+// Best-effort folder name from the public share page title
+// ("Dropbox - <name> - Simplify your life"). Never fails a download.
+export async function dropboxFolderTitle(link, {request = fetch, signal} = {}) {
+  try {
+    const url = folderAddress(link).url;
+    const response = await request(url, {signal: signal || AbortSignal.timeout(10000), headers: {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}});
+    if (!response.ok) return '';
+    const text = (await response.text()).slice(0, 2000000);
+    const og = /<meta property="og:title" content="([^"]+)"/i.exec(text)?.[1];
+    const title = og || /<title>([^<]*)<\/title>/i.exec(text)?.[1] || '';
+    return title.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"')
+      .replace(/^Dropbox\s*-\s*/i, '').replace(/\s*-\s*Simplify your life\s*$/i, '').trim().slice(0, 150);
+  } catch { return ''; }
+}

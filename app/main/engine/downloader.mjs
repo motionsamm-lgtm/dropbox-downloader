@@ -8,7 +8,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {transfer, transferOptions} from './aria2.mjs';
-import {allowedDropboxRedirect, isDropboxLink, listDropboxFolder, parseDropboxLink} from './dropbox.mjs';
+import {allowedDropboxRedirect, dropboxFolderTitle, isDropboxLink, listDropboxFolder, parseDropboxLink} from './dropbox.mjs';
 import {
   allowedDriveRedirect, classifyDrivePage, createDriveClient, createPageClient, discoverGoogleDriveFolder,
   driveApiMediaRequest, driveUsercontentRequest, isGoogleDriveLink, parseGoogleDriveLink, API as DRIVE_API, USERCONTENT
@@ -157,6 +157,9 @@ export class Engine {
       parsed = this.providers.dropbox.parse(link);
       folder = parsed.folder;
       name = parsed.name;
+      if (folder && !String(input.name || '').trim() && /^https:\/\/(www\.)?dropbox\.com\//.test(parsed.original)) {
+        name = (await dropboxFolderTitle(parsed.original, {request: this.request})) || name;
+      }
     }
     let chosen = String(input.name || '').trim() || name;
     const ext = path.extname(name || '');
