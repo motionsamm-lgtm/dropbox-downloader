@@ -151,7 +151,7 @@ jobs:
       matrix:
         include:
           - {arch: x64, runner: macos-26-intel, asset: GOB-Mac-Intel.zip}
-          - {arch: arm64, runner: macos-latest, asset: GOB-Mac-Apple-Silicon.zip}
+          - {arch: arm64, runner: macos-15, asset: GOB-Mac-Apple-Silicon.zip}
     steps:
       - uses: actions/checkout@v5
         with: {ref: '${{ needs.prepare.outputs.sha }}'}
