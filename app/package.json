@@ -1,0 +1,22 @@
+{
+  "name": "gob",
+  "productName": "GOB",
+  "version": "2.0.0",
+  "description": "GOB - Grab Our Bytes. Fast, resumable Dropbox and Google Drive downloads.",
+  "author": "GOB",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "main/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test --test-concurrency=1 test/",
+    "fetch-aria2": "node scripts/fetch-aria2.mjs",
+    "dist:win": "node scripts/build.mjs win",
+    "dist:mac": "node scripts/build.mjs mac"
+  },
+  "devDependencies": {
+    "electron": "45.3.2",
+    "electron-builder": "26.18.1"
+  }
+}
