@@ -23,7 +23,7 @@ try {
   if (target === 'win') {
     await build({targets: Platform.WINDOWS.createTarget('dir', Arch.x64), projectDir: root, publish: 'never'});
     const version = JSON.parse(await fs.readFile(path.join(root, 'package.json'), 'utf8')).version;
-    const iscc = [process.env.ISCC, 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe', path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Inno Setup 6', 'ISCC.exe')]
+    const iscc = [process.env.ISCC, String.raw`C:\Program Files (x86)\Inno Setup 6\ISCC.exe`, String.raw`C:\Program Files\Inno Setup 6\ISCC.exe`, path.join(process.env.LOCALAPPDATA || '', 'Programs', 'Inno Setup 6', 'ISCC.exe')]
       .find(p => p && existsSync(p));
     if (!iscc) throw new Error('Inno Setup 6 (ISCC.exe) is required to build the Windows installer.');
     execFileSync(iscc, [`/DAppVersion=${version}`, path.join(root, 'installer', 'GOB-Setup.iss')], {stdio: 'inherit'});

@@ -83,6 +83,12 @@ jobs:
           npm ci
           node scripts/fetch-aria2.mjs
           npm test
+      - name: Install Inno Setup 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { throw 'Inno Setup 6 did not install' }
       - name: Build installer and portable ZIP
         working-directory: app
         env:
