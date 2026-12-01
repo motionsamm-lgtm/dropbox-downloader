@@ -13,12 +13,12 @@ import {
   allowedDriveRedirect, classifyDrivePage, createDriveClient, createPageClient, discoverGoogleDriveFolder,
   driveApiMediaRequest, driveUsercontentRequest, isGoogleDriveLink, parseGoogleDriveLink, API as DRIVE_API, USERCONTENT
 } from './gdrive.mjs';
-import {compareSource, probe as defaultProbe} from './probe.mjs';
+import {compareSource, plainRequestCheck, probe as defaultProbe} from './probe.mjs';
 import {Adaptive, backoffSeconds, folderAllocation, folderParallel, formatCountdown, LIMITS, ProviderGate} from './scheduler.mjs';
 import {JobStore, UUID} from './store.mjs';
 import {assertRealDirectory, checkHeader, checkSaveLocation, digestFile, publish as defaultPublish, verifyPrefix} from './verify.mjs';
 import {verifyZip, writeZip} from './zip.mjs';
-import {DownloadError, fileInfo, iso, samePath} from './util.mjs';
+import {DownloadError, fileInfo, iso, samePath, sha256} from './util.mjs';
 
 const ACTIVE = new Set(['Listing', 'Checking', 'Downloading', 'Retrying', 'Verifying', 'Cooling', 'Waiting']);
 const provName = p => p === 'google-drive' ? 'Google Drive' : 'Dropbox';
@@ -47,6 +47,35 @@ function cleanName(name) {
     throw new DownloadError('Choose a regular filename of 180 bytes or fewer.');
   }
   return value;
+}
+
+// GOB 1.x source key (legacy/windows/Dropbox-Downloader.ps1): SHA-256 of the
+// share link without dl/raw/st, or of "google-drive:<id>:<resourceKey>".
+export function legacySourceKey(job) {
+  if (job.provider === 'google-drive') return sha256(`google-drive:${job.driveFile?.id || ''}:${job.driveFile?.resourceKey || ''}`);
+  const u = new URL(job.link);
+  if (/(^|\.)dl\.dropboxusercontent\.com$/.test(u.hostname)) { u.hash = ''; return sha256(u.href); }
+  const query = u.search.replace(/^\?/, '').split('&').filter(part => part && !/^(dl|raw|st)(=|$)/.test(part));
+  return sha256(`${u.origin}${u.pathname}?${query.join('&')}`);
+}
+
+export async function findLegacyPartial(job, sample) {
+  const prefix = `${job.name}.`;
+  const pattern = {test: n => n.startsWith(prefix) && /^[0-9a-f]{16}\.part\.resume\.json$/.test(n.slice(prefix.length))};
+  let names = [];
+  try { names = await fs.readdir(job.destination); } catch { return null; }
+  const key = legacySourceKey(job);
+  const found = [];
+  for (const name of names.filter(n => pattern.test(n.normalize('NFC')))) {
+    const marker = path.join(job.destination, name);
+    let state;
+    try { const text = await fs.readFile(marker, 'utf8'); state = JSON.parse(text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text); } catch { continue; }
+    const partial = marker.slice(0, -'.resume.json'.length);
+    if (state?.SourceKey === key && Number(state.Size) === sample.total && String(state.Prefix).toLowerCase() === sample.prefix &&
+        (await fileInfo(partial))?.isFile() && (await fileInfo(`${partial}.aria2`))?.isFile()) found.push(partial);
+  }
+  if (found.length > 1) throw new DownloadError('Several unfinished GOB 1.x downloads match this file. Choose a different filename to start fresh; the old files were kept.');
+  return found[0] || null;
 }
 
 export class Engine {
@@ -340,7 +369,7 @@ export class Engine {
 
   partialPaths(job) {
     if (!job.partial) return [];
-    return [job.partial, `${job.partial}.aria2`];
+    return [job.partial, `${job.partial}.aria2`, ...(job.legacyResume ? [job.legacyResume] : [])];
   }
 
   matchesFinished(ready, info) {
@@ -394,6 +423,12 @@ export class Engine {
     });
     const headers = {...request.headers};
     if (sample.cookies) headers.Cookie = sample.cookies;
+    // aria2's first request carries no Range header; make sure Google serves
+    // the file to that request too (quota and warning pages only show there).
+    await plainRequestCheck(sample.url, {
+      signal, request: this.request, allow: this.providers.drive.allow, headers,
+      onHtml: (text, info) => { const r = classifyDrivePage(text, info.url); if (r?.next) throw new DownloadError('Google Drive asked for a confirmation GOB could not complete.', {kind: 'unusable'}); }
+    });
     return {...sample, headers, route: request.route};
   }
 
@@ -501,9 +536,9 @@ export class Engine {
 
   async runFile(job, signal, ctx) {
     const started = this.now();
-    const partial = this.partialFor(job);
+    let partial = this.partialFor(job);
     job.partial = partial;
-    const control = `${partial}.aria2`;
+    let control = `${partial}.aria2`;
     const state = {};
     await ctx.log(`--- Attempt started (${this.version}) ---`);
     try {
@@ -514,6 +549,20 @@ export class Engine {
       if ((bytes && !bytes.isFile()) || (checkpoint && !checkpoint.isFile())) throw new DownloadError('The working file path is occupied by something unexpected.');
       let resumed = Boolean(bytes);
       let sample = await this.checkSource(job, signal, ctx, state);
+      if (!resumed && !job.source && !job.rootId && !job.onePass && sample.ranges) {
+        // Plan section 4: continue an unfinished GOB 1.x download of the same
+        // file (same link, name and folder) instead of starting over.
+        const legacy = await findLegacyPartial(job, sample);
+        if (legacy) {
+          partial = job.partial = legacy;
+          control = `${partial}.aria2`;
+          job.legacyResume = `${partial}.resume.json`;
+          job.source = {total: sample.total, count: sample.count, prefix: sample.prefix, tag: sample.tag};
+          resumed = true;
+          await this.save(job);
+          await ctx.log('Found an unfinished GOB 1.x download of this file with the same link, size and first bytes. Continuing it.');
+        }
+      }
       if (job.provider === 'google-drive' && job.driveFile?.size !== undefined && Number.isFinite(job.driveFile.size) && sample.total !== job.driveFile.size && this.driveApiKey) {
         throw new DownloadError('Google Drive returned a different size than its listing. Saved files were kept.', {kind: 'changed'});
       }
@@ -586,6 +635,9 @@ export class Engine {
         if (result.status === 'removed') signal.throwIfAborted();
         if (result.engineLost) { await ctx.log('The download engine stopped. Restarting it.'); await this.aria.start(); }
         const error = this.classifyTransfer(result, job);
+        state.stuck = result.code === 1 && !(result.metrics?.done > (state.lastDone ?? -1)) ? (state.stuck || 0) + 1 : 0;
+        state.lastDone = result.metrics?.done ?? state.lastDone;
+        if (state.stuck >= 5) throw new DownloadError(`The download engine keeps stopping without progress (${result.message || 'unknown error'}). Saved progress was kept; press Resume to try again.`);
         await ctx.log(`Transfer stopped: aria2 ${result.code}${result.http ? `, HTTP ${result.http}` : ''}. ${result.message || ''}`.trim());
         if (error.kind === 'permanent') throw error;
         if (error.kind === 'restart-stream') {
@@ -687,6 +739,7 @@ export class Engine {
       job.ready.modified = info?.mtimeMs ?? job.ready.modified;
     }
     await fs.unlink(`${partial}.aria2`).catch(() => {});
+    if (job.legacyResume) await fs.unlink(job.legacyResume).catch(() => {});
     job.metrics = {done: job.ready.size, total: job.ready.size, speed: 0, connections: 0};
     job.finished = iso();
     await ctx.log(`Result: Completed. Saved ${job.ready.size} verified bytes.`);

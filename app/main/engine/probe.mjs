@@ -139,3 +139,32 @@ export function compareSource(previous, next) {
     ? 'The server reported a new ETag, but size and first bytes match. Treating it as the same file.' : '';
   return {same, warning};
 }
+
+// What a plain (un-ranged) request returns. aria2 always opens a download
+// with one request without a Range header; Google Drive answers that with its
+// quota or warning page even when small ranges still work. Reads headers
+// only (and the page text if it is HTML), then drops the connection.
+export async function plainRequestCheck(url, {signal, request = fetch, allow = () => true, headers = {}, onHtml, timeoutMs = 25000} = {}) {
+  const timeout = AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(timeoutMs)]);
+  let current = new URL(url);
+  for (let hop = 0; hop <= 12; hop++) {
+    if (!allow(current)) throw new DownloadError('The share link redirected outside its verified download hosts.');
+    let response;
+    try { response = await request(current, {redirect: 'manual', signal: timeout, headers: {'Accept-Encoding': 'identity', ...headers}}); }
+    catch (error) { if (signal?.aborted) throw error; throw new DownloadError('The network timed out or could not reach Google Drive.', {kind: 'transient'}); }
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location');
+      await response.body?.cancel();
+      if (!location) return;
+      current = new URL(location, current);
+      continue;
+    }
+    if (/^(text\/html|application\/xhtml\+xml)/i.test(response.headers.get('content-type') || '')) {
+      const text = await readText(response);
+      await onHtml?.(text, {url: current.href, status: response.status});
+      throw new DownloadError('Google Drive returned a web page instead of the file.', {kind: 'unusable'});
+    }
+    await response.body?.cancel().catch(() => {});
+    return;
+  }
+}

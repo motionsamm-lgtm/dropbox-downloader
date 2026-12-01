@@ -64,7 +64,9 @@ jobs:
   windows:
     needs: prepare
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
         with: {ref: '${{ needs.prepare.outputs.sha }}'}
@@ -93,9 +95,27 @@ jobs:
         working-directory: app
         env: {GOB_ARIA2: '${{ github.workspace }}\app\resources\bin\win\aria2c.exe'}
         run: node scripts/real-test.mjs "${{ runner.temp }}\real" "https://www.dropbox.com/scl/fo/hsynj5331wvy39wer5egb/h?rlkey=oxhfrqft9ufoo3y0es4a2f8wz&dl=0" --label=ci-dropbox-folder --expect=Completed
-      - name: Upgrade GOB 1.2.4 to this build with the 1.2.4 updater's arguments
+      - name: Stage this build on a test pre-release (never "latest")
+        id: stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="gob-v$GOB_VERSION-upgrade-test-${{ github.run_id }}"
+          size=$(wc -c < app/dist/GOB.exe | tr -d ' ')
+          sha=$(sha256sum app/dist/GOB.exe | cut -d' ' -f1)
+          printf '{"version":"%s","assets":{"windows":{"url":"https://github.com/motionsamm-lgtm/dropbox-downloader/releases/download/%s/GOB.exe","size":%s,"sha256":"%s"}}}' "$GOB_VERSION" "$tag" "$size" "$sha" > "$RUNNER_TEMP/gob-update.json"
+          gh release create "$tag" app/dist/GOB.exe "$RUNNER_TEMP/gob-update.json" --prerelease --target "${{ needs.prepare.outputs.sha }}" --title "GOB $GOB_VERSION upgrade test (not for use)" --notes "Temporary pre-release used only by the automated 1.2.4 to $GOB_VERSION upgrade test. Deleted after the test."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: The real 1.2.4 install and updater upgrade to this build
         shell: powershell
-        run: ./.github/scripts/test-windows-upgrade.ps1 -NewSetup "$pwd\app\dist\GOB-Setup.exe" -Version $env:GOB_VERSION
+        run: ./.github/scripts/test-windows-upgrade.ps1 -TestManifestUrl "https://github.com/motionsamm-lgtm/dropbox-downloader/releases/download/${{ steps.stage.outputs.tag }}/gob-update.json" -Version $env:GOB_VERSION
+      - name: Remove the test pre-release
+        if: always() && steps.stage.outputs.tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "${{ steps.stage.outputs.tag }}" --yes --cleanup-tag
       - name: Defender custom scan
         shell: powershell
         run: |

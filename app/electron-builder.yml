@@ -3,7 +3,7 @@ productName: GOB
 copyright: GOB - Grab Our Bytes
 directories:
   output: dist
-  buildResources: build
+  buildResources: installer
 asar: true
 files:
   - package.json
@@ -15,28 +15,16 @@ extraResources:
   - from: resources/icons
     to: icons
 win:
+  # Packaged as a folder here; the installer is Inno Setup (installer/GOB-Setup.iss)
+  # with GOB 1.x's AppId so 1.2.4 can update itself to 2.0.
   icon: resources/icons/GOB.ico
   target:
-    - target: nsis
+    - target: dir
       arch: [x64]
   extraResources:
     - from: resources/bin/win
       to: bin
-  artifactName: GOB-Setup.${ext}
   executableName: GOB
-nsis:
-  oneClick: true
-  perMachine: false
-  allowElevation: false
-  runAfterFinish: true
-  createDesktopShortcut: false
-  createStartMenuShortcut: true
-  shortcutName: GOB
-  deleteAppDataOnUninstall: false
-  include: build/installer.nsh
-  installerIcon: resources/icons/GOB.ico
-  uninstallerIcon: resources/icons/GOB.ico
-  uninstallDisplayName: GOB
 mac:
   icon: resources/icons/GOB.png
   category: public.app-category.utilities

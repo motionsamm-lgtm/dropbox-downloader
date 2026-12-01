@@ -127,6 +127,56 @@ test('pause, app restart and resume continue from the saved checkpoint', async t
   assert.ok(starts.length && Math.min(...starts) >= 2000000, 'resume must continue from the checkpoint, not from zero: ' + after.join(' | '));
 });
 
+test('a hard kill mid-file (no clean shutdown) continues from the checkpoint on next launch', async t => {
+  const {dest, fx, root, make} = await setup(t);
+  const {execFile} = await import('node:child_process');
+  const out = await new Promise(resolve => execFile(process.execPath, [path.join(import.meta.dirname, 'kill-child.mjs'), path.join(root, 'data'), dest, `${fx.base}/file/killed.bin?size=100000000&delay=80`], {encoding: 'utf8', timeout: 120000}, (error, stdout) => resolve(String(stdout))));
+  const id = /KILL (\S+)/.exec(out)?.[1];
+  assert.ok(id, out);
+  await new Promise(r => setTimeout(r, 1500)); // aria2 notices its parent died
+  const before = fx.state.log.length;
+  const engine = await make();
+  t.after(() => engine.shutdown());
+  assert.equal(engine.jobs.get(id).status, 'Queued', 'interrupted jobs continue by themselves');
+  engine.pump();
+  const job = await settled(engine, id);
+  assert.equal(job.status, 'Completed', job.message);
+  await expectFile(path.join(dest, 'killed.bin'), 'killed.bin', 100000000);
+  const starts = fx.state.log.slice(before).map(l => /bytes=(\d+)-/.exec(l)?.[1]).filter(Boolean).map(Number).filter(n => n > 4095);
+  assert.ok(starts.length && Math.min(...starts) >= 2000000, 'resumed from the checkpoint, not from zero');
+});
+
+test('an unfinished GOB 1.x download (same link, name, folder) is continued, not restarted', async t => {
+  const {engine, dest, fx} = await setup(t);
+  const {createHash} = await import('node:crypto');
+  const {transfer, transferOptions} = await import('../main/engine/aria2.mjs');
+  const {legacySourceKey} = await import('../main/engine/downloader.mjs');
+  const name = 'Interview.mov', size = 30000000;
+  const link = `${fx.base}/file/${name}?size=${size}&delay=20`;
+  // Build the partial set exactly as 1.2.4's Windows worker does:
+  // <name>.<16 hex of SHA-256("url|size")>.part + .part.aria2 + .part.resume.json (UTF-8 with BOM).
+  const sha = x => createHash('sha256').update(x).digest('hex');
+  const partial = path.join(dest, `${name}.${sha(`${link}|${size}`).slice(0, 16)}.part`);
+  const ac = new AbortController();
+  const aria = engine.aria;
+  const run = transfer(aria, {uri: link, signal: ac.signal, options: transferOptions({dir: dest, out: path.basename(partial), connections: 4})});
+  await until(async () => ((await fs.stat(partial).catch(() => null))?.size || 0) > 0 && (await fs.stat(`${partial}.aria2`).catch(() => null)));
+  await new Promise(r => setTimeout(r, 1500));
+  ac.abort();
+  await run;
+  const body = fileBytes(name, size).subarray(0, 4096);
+  const state = {Size: size, Prefix: sha(body), Tag: '"fixed"', SourceKey: legacySourceKey({provider: 'dropbox', link})};
+  await fs.writeFile(`${partial}.resume.json`, '﻿' + JSON.stringify(state));
+  const before = fx.state.log.length;
+  const id = await start(engine, dest, link);
+  const job = await settled(engine, id);
+  assert.equal(job.status, 'Completed', job.message);
+  await expectFile(path.join(dest, name), name, size);
+  assert.deepEqual(await fs.readdir(dest), [name], '1.x partial, checkpoint and resume record are cleaned up');
+  const starts = fx.state.log.slice(before).map(l => /bytes=(\d+)-/.exec(l)?.[1]).filter(Boolean).map(Number).filter(n => n > 4095);
+  assert.ok(starts.length && Math.min(...starts) > 0, 'continued from the 1.x checkpoint');
+});
+
 test('several single-file jobs run at the same time (default 2)', async t => {
   const {engine, dest, fx} = await setup(t);
   const ids = [];
@@ -165,6 +215,13 @@ test('Drive: a quota page marks the file "Quota (retry later)"', async t => {
   const job = await settled(engine, await start(engine, dest, driveFile('quotafile01')));
   assert.equal(job.status, 'Quota');
   assert.match(job.message, /Quota \(retry later\)/);
+});
+
+test('Drive: quota that only blocks whole-file requests is detected (aria2 is never left looping)', async t => {
+  const files = {rangequota1: {name: 'partial.mp4', size: 1000000, mode: 'rangequota'}};
+  const {engine, dest} = await setup(t, {files});
+  const job = await settled(engine, await start(engine, dest, driveFile('rangequota1')));
+  assert.equal(job.status, 'Quota');
 });
 
 test('Drive: six cooldowns in a row stop with "Paused by Google"', async t => {

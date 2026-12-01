@@ -177,6 +177,12 @@ export async function startFixture({files = {}} = {}) {
           return send(req, res, body, {etag: ''});
         case 'quota':
           return html(res, 200, '<html><head><title>Google Drive - Quota exceeded</title></head><body><p>Sorry, you can\'t view or download this file at this time.</p><p>Too many users have viewed or downloaded this file recently. Please try accessing the file again later.</p></body></html>');
+        case 'rangequota': {
+          // Small ranges served, whole-file requests get the quota page.
+          const r = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || '');
+          if (r && Number(r[2]) - Number(r[1]) < 100000) return send(req, res, body, {etag: ''});
+          return html(res, 200, '<html><head><title>Google Drive - Quota exceeded</title></head><body><p>Too many users have viewed or downloaded this file recently.</p></body></html>');
+        }
         case 'norange':
           return send(req, res, body, {ranges: false, etag: ''});
         case 'r429':

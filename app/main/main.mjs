@@ -203,7 +203,9 @@ async function installUpdate() {
   update.message = 'Installing… GOB will reopen.';
   send('update', {update});
   if (isWin) {
-    spawn(file, ['/S', '--force-run', '--updated'], {detached: true, stdio: 'ignore'}).unref();
+    // Same Inno Setup flow as 1.2.4: the installer waits for this process to
+    // exit, upgrades in place and reopens GOB.
+    spawn(file, ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', `/GOBWAITPID=${process.pid}`], {detached: true, stdio: 'ignore'}).unref();
   } else {
     const bundle = path.resolve(process.execPath, '..', '..', '..');
     spawn('/bin/bash', [resourcePath('install-update-mac.sh'), file, bundle, String(process.pid)], {detached: true, stdio: 'ignore'}).unref();
