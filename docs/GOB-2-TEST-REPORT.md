@@ -45,5 +45,15 @@ Screenshots at 980×680 and full screen in Retro Pink, 80s Coral and Night Matte
 - Windows: Inno Setup installer with 1.x AppId, 118 MB (1.2.4 limit 300 MB). The packaged app passes `GOB.exe --smoke-test` (UI loads, aria2 starts).
 - Network loss: covered by the engine's offline wait and the main-process hold/release on `net.isOnline()` / sleep. A physical Wi-Fi pull was not done from here; please try it once (start a big download, turn Wi-Fi off for a minute, turn it back on).
 
-## 6. Not run yet (need GitHub)
-Release workflow on clean runners: Mac builds (Intel + Apple Silicon), 1.2.4 → 2.0 upgrade with 1.2.4's real updater on Windows and with 1.2.4's `install-update.sh` on both Macs, Defender scan, then publish.
+## 6. Release workflow on clean GitHub runners (publish off)
+Run 46667046860, 1 Dec 2026:
+
+| Gate | Result |
+| --- | --- |
+| 52 tests on Ubuntu, Windows, macOS Intel | pass |
+| Windows: Inno Setup build, size limit, `--smoke-test` | pass |
+| Windows: real Dropbox folder with pause and restart | pass |
+| Windows: **real GOB 1.2.4 installed, its own updater upgrades to this build** (one Apps & features entry, one shortcut, old files gone, GOB reopens, user files kept) | pass |
+| Windows: Defender custom scan | pass |
+| macOS Intel: build, `codesign --verify --strict --deep`, 1.2.4 `install-update.sh` upgrade | pass |
+| macOS Apple Silicon | waiting for a GitHub runner (capacity) |

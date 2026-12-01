@@ -9,11 +9,13 @@ Running log for `docs/GOB-2-BUILD-PLAN.md`. If a session is interrupted, continu
 - Phase 6: updater (same manifest; Inno flags), Inno Setup installer with 1.x AppId, Mac ad-hoc signed ZIPs in the `GOB for Mac/GOB.app` layout, new release workflow with upgrade gates, 1.x moved to `legacy/`.
 - Phase 7 (local part): real Dropbox, real Drive (once per file), 1.2.4 vs 2.0 speed, UI checks. See `docs/GOB-2-TEST-REPORT.md`.
 
+- GitHub login done; `gob-2` pushed, PR "GOB 2.0" open, `GOB_DRIVE_API_KEY` secret present.
+- Release workflow (publish off), run 46667046860: tests on Linux/Windows/Mac, Windows Inno build, smoke test, real Dropbox pause/restart, **1.2.4 → 2.0 upgrade with 1.2.4's own updater: pass**, Defender scan, Intel Mac build + Mac upgrade helper: pass. CI fixes on the way: slower fixture files for fast runners, aria2 download retries, fail-fast Windows test step, Inno Setup installed on the runner, ISCC path fix.
+
 ## Next
-1. Push `gob-2`, open PR "GOB 2.0" (needs GitHub login on this PC: `gh auth login`).
-2. Check the `GOB_DRIVE_API_KEY` secret exists; run the release workflow from `gob-2` with publish off (builds + all gates incl. 1.2.4 → 2.0 upgrade on Windows/Mac).
-3. Final real Drive check with the built release app after Google's quota resets (once per file per day).
-4. Merge to `main`, run the release workflow with publish on (`gob-v2.0.0`), update landing page with real screenshots, enable Pages.
+1. Apple Silicon Mac job: GitHub had no arm64 runner free three times ("not acquired ... capacity"); re-running only that job.
+2. Final real Drive check with the built release app after Google's quota resets (once per file per day).
+3. Merge to `main`, run the release workflow with publish on (`gob-v2.0.0`), enable Pages.
 
 ## Blocked / needs Sam
-- No GitHub login on this PC, so nothing can be pushed or released yet (stop condition 2).
+- Nothing right now.
