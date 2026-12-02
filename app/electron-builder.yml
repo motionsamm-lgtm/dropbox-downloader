@@ -1,0 +1,42 @@
+appId: GOB.GrabOurBytes
+productName: GOB
+copyright: GOB - Grab Our Bytes
+directories:
+  output: dist
+  buildResources: installer
+asar: true
+files:
+  - package.json
+  - main/**
+  - "!main/dev-capture.mjs"
+  - preload/**
+  - renderer/**
+extraResources:
+  - from: resources/icons
+    to: icons
+win:
+  # Packaged as a folder here; the installer is Inno Setup (installer/GOB-Setup.iss)
+  # with GOB 1.x's AppId so 1.2.4 can update itself to 2.0.
+  icon: resources/icons/GOB.ico
+  target:
+    - target: dir
+      arch: [x64]
+  extraResources:
+    - from: resources/bin/win
+      to: bin
+  executableName: GOB
+mac:
+  icon: resources/icons/GOB.icns
+  category: public.app-category.utilities
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dir
+  extraResources:
+    - from: resources/bin/mac-${arch}
+      to: bin
+    - from: resources/install-update-mac.sh
+      to: install-update-mac.sh
+  extendInfo:
+    LSMinimumSystemVersion: "12.0"

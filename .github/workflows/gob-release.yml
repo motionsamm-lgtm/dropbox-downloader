@@ -1,14 +1,14 @@
-name: Release GOB for Windows and Mac
+name: Release GOB (2.x, Windows and Mac)
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: New version, increase for every release
+        description: New version (increase for every release)
         required: true
-        default: '1.2.0'
+        default: '2.0.0'
         type: string
       publish:
-        description: Publish after the platform checks (main branch only)
+        description: Publish after every test passes (main branch only)
         required: true
         default: true
         type: boolean
@@ -28,121 +28,271 @@ jobs:
       sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@v5
-      - name: Validate version and avoid replacing an existing release
+      - name: Validate version, Drive key and avoid replacing an existing release
         env:
           GH_TOKEN: ${{ github.token }}
           GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
         run: |
-          python -c 'import os,re; assert re.fullmatch(r"\d+\.\d+\.\d+",os.environ["GOB_VERSION"])'
-          python -c 'import os; assert os.environ.get("GOB_DRIVE_API_KEY"), "Add the restricted GOB_DRIVE_API_KEY repository secret before building a Drive-enabled release."'
+          python3 -c 'import os,re; assert re.fullmatch(r"\d+\.\d+\.\d+",os.environ["GOB_VERSION"])'
+          python3 -c 'import os; assert os.environ.get("GOB_DRIVE_API_KEY"), "Add the restricted GOB_DRIVE_API_KEY repository secret first."'
           if gh release view "gob-v$GOB_VERSION" >/dev/null 2>&1; then echo 'This release version already exists.'; exit 1; fi
-      - name: Stamp release version in actual sources
-        run: python .github/scripts/stamp-version.py "$GOB_VERSION"
-      - name: Commit versioned release source
+      - name: Stamp the version
         id: commit
         run: |
+          cd app && npm version "$GOB_VERSION" --no-git-tag-version --allow-same-version && cd ..
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add windows mac
+          git add app/package.json app/package-lock.json
           if ! git diff --cached --quiet; then git commit -m "Set GOB version $GOB_VERSION"; git push; fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: sudo apt-get update && sudo apt-get install -y aria2
+      - name: Engine, listing, Drive and fixture-server tests
+        working-directory: app
+        env: {GOB_ARIA2: /usr/bin/aria2c, ELECTRON_SKIP_BINARY_DOWNLOAD: '1'}
+        run: npm ci && npm test
+
   windows:
     needs: prepare
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-      - name: Compile native app and standard installer
-        shell: powershell
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Install, fetch verified aria2, run tests
+        working-directory: app
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          npm ci
+          node scripts/fetch-aria2.mjs
+          npm test
+      - name: Install Inno Setup 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) { throw 'Inno Setup 6 did not install' }
+      - name: Build installer and portable ZIP
+        working-directory: app
         env:
           GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
-        run: ./windows/Build-Windows.ps1
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Verify real-engine pause, resume and exact file tracking
+          GOB_REQUIRE_KEY: '1'
+        run: node scripts/build.mjs win
+      - name: Packaged app smoke test
+        shell: pwsh
+        run: |
+          $p = Start-Process app\dist\win-unpacked\GOB.exe -ArgumentList '--smoke-test' -PassThru
+          if (-not $p.WaitForExit(60000) -or $p.ExitCode) { throw 'Packaged GOB failed its smoke test.' }
+      - name: Real Dropbox folder download with pause and restart
+        working-directory: app
+        env: {GOB_ARIA2: '${{ github.workspace }}\app\resources\bin\win\aria2c.exe'}
+        run: node scripts/real-test.mjs "${{ runner.temp }}\real" "https://www.dropbox.com/scl/fo/hsynj5331wvy39wer5egb/h?rlkey=oxhfrqft9ufoo3y0es4a2f8wz&dl=0" --label=ci-dropbox-folder --expect=Completed
+      - name: Stage this build on a test pre-release (never "latest")
+        id: stage
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="gob-v$GOB_VERSION-upgrade-test-${{ github.run_id }}"
+          size=$(wc -c < app/dist/GOB.exe | tr -d ' ')
+          sha=$(sha256sum app/dist/GOB.exe | cut -d' ' -f1)
+          printf '{"version":"%s","assets":{"windows":{"url":"https://github.com/motionsamm-lgtm/dropbox-downloader/releases/download/%s/GOB.exe","size":%s,"sha256":"%s"}}}' "$GOB_VERSION" "$tag" "$size" "$sha" > "$RUNNER_TEMP/gob-update.json"
+          gh release create "$tag" app/dist/GOB.exe "$RUNNER_TEMP/gob-update.json" --prerelease --target "${{ needs.prepare.outputs.sha }}" --title "GOB $GOB_VERSION upgrade test (not for use)" --notes "Temporary pre-release used only by the automated 1.2.4 to $GOB_VERSION upgrade test. Deleted after the test."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: The real 1.2.4 install and updater upgrade to this build
         shell: powershell
-        run: ./.github/scripts/test-download-controls.ps1
-      - name: Verify folder aggregation, recovery and anonymous listing
-        shell: powershell
-        run: ./.github/scripts/test-folder-controls.ps1
-      - name: Verify actual native Windows Dropbox folder transfer
-        shell: powershell
-        run: ./.github/scripts/test-real-windows-folder.ps1
-      - name: Verify old-to-new Windows upgrade and retained history
-        shell: powershell
-        run: ./.github/scripts/test-windows-upgrade.ps1 -NewSetup "$pwd\windows\dist\GOB-Setup.exe" -Version $env:GOB_VERSION
-      - name: Defender custom scan and status
+        run: ./.github/scripts/test-windows-upgrade.ps1 -TestManifestUrl "https://github.com/motionsamm-lgtm/dropbox-downloader/releases/download/${{ steps.stage.outputs.tag }}/gob-update.json" -Version $env:GOB_VERSION
+      - name: Remove the test pre-release
+        if: always() && steps.stage.outputs.tag
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete "${{ steps.stage.outputs.tag }}" --yes --cleanup-tag
+      - name: Defender custom scan
         shell: powershell
         run: |
           $ErrorActionPreference='Stop'
           Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureVersion | Format-List
-          Start-MpScan -ScanType CustomScan -ScanPath "$pwd\windows\dist"
+          Start-MpScan -ScanType CustomScan -ScanPath "$pwd\app\dist"
           $detections=@(Get-MpThreatDetection | Where-Object { $_.Resources -match 'GOB' })
           if($detections.Count) { $detections | Format-List *; throw 'Defender reported a GOB detection.' }
       - uses: actions/upload-artifact@v4
         with:
           name: GOB-Windows
           path: |
-            windows/dist/GOB.exe
-            windows/dist/GOB-Setup.exe
-            windows/dist/GOB-Windows-Portable.zip
+            app/dist/GOB.exe
+            app/dist/GOB-Setup.exe
+            app/dist/GOB-Windows-Portable.zip
           if-no-files-found: error
+
   mac:
+    # Both Mac zips are built on Intel runners. GitHub rarely gives this repo an
+    # Apple Silicon runner (decision 26), so the Apple Silicon app is
+    # cross-compiled here, like GOB 1.2.4 was.
     needs: prepare
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 25
+    runs-on: macos-26-intel
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - arch: x86_64
-            runner: macos-26-intel
-          - arch: arm64
-            runner: macos-26-intel
+          - {arch: x64, asset: GOB-Mac-Intel.zip}
+          - {arch: arm64, asset: GOB-Mac-Apple-Silicon.zip}
+    env: {ARCH: '${{ matrix.arch }}', ASSET: '${{ matrix.asset }}'}
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-      - name: Build and verify architecture, signature and transfer tests
-        working-directory: mac
-        env:
-          GOB_NATIVE_ARCH: ${{ matrix.arch }}
-          GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
-        run: bash Scripts/package-mac.sh
-      - name: Verify real folder pause, restart, native publication and Trash
-        if: matrix.arch == 'x86_64'
-        shell: bash
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Build aria2 1.37.0 from the verified source (arm64 is cross-compiled)
         run: |
-          mkdir -p "$RUNNER_TEMP/gob-real-runtime"
-          unzip -q mac/dist/GOB-Mac-Intel.zip -d "$RUNNER_TEMP/gob-real-runtime"
-          runtime_app=$(find "$RUNNER_TEMP/gob-real-runtime" -type d -name GOB.app -print -quit)
-          test -n "$runtime_app"
-          "$runtime_app/Contents/MacOS/node" .github/scripts/test-real-folder.mjs "$runtime_app/Contents/MacOS/aria2c" "$runtime_app/Contents/MacOS/DropboxDownloader"
-      - name: Verify actual old Mac replacement helper
-        if: matrix.arch == 'x86_64'
-        run: bash .github/scripts/test-mac-upgrade.sh "$PWD/mac/dist/GOB-Mac-Intel.zip" "$GOB_VERSION"
+          set -euo pipefail
+          work="$(mktemp -d)"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.xz -o "$work/aria2.tar.xz"
+          printf '%s  %s\n' 60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b "$work/aria2.tar.xz" | shasum -a 256 -c -
+          tar -xf "$work/aria2.tar.xz" -C "$work"
+          cd "$work/aria2-1.37.0"
+          mkdir "$work/no-pkg-config"
+          export MACOSX_DEPLOYMENT_TARGET=12.0
+          host=""
+          if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
+            export CC="clang -arch arm64" CXX="clang++ -arch arm64"
+            host="--host=aarch64-apple-darwin"
+          fi
+          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure $host --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
+            --without-openssl --without-gnutls --without-libnettle --without-libgcrypt --without-libssh2 --without-libcares --without-sqlite3 --without-libxml2 --without-libexpat
+          make -j"$(sysctl -n hw.ncpu)"
+          otool -L src/aria2c | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; bad=1 } END { exit bad }'
+          test "$(lipo -archs src/aria2c)" = "$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          dest="$GITHUB_WORKSPACE/app/resources/bin/mac-$ARCH"
+          mkdir -p "$dest"
+          cp src/aria2c "$dest/aria2c"
+          cp COPYING "$dest/aria2-COPYING.txt"
+          file "$dest/aria2c"
+      - name: Tests (Intel only; the arm64 aria2c cannot run on this runner)
+        if: matrix.arch == 'x64'
+        working-directory: app
+        env: {GOB_ARIA2: '${{ github.workspace }}/app/resources/bin/mac-x64/aria2c'}
+        run: npm ci && npm test
+      - name: Build, ad-hoc sign and package
+        working-directory: app
+        env:
+          GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
+          GOB_REQUIRE_KEY: '1'
+          GOB_MAC_ARCH: ${{ matrix.arch }}
+        run: |
+          [ "$ARCH" = x64 ] || npm ci
+          node scripts/build.mjs mac && test -f "dist/$ASSET"
+      - name: Architecture, layout, icon and the 1.2.4 updater's codesign check
+        run: |
+          set -euo pipefail
+          zip="$PWD/app/dist/$ASSET"
+          want="$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          work="$(mktemp -d)"
+          # Same unpack and signature check as GOB 1.2.4's install-update.sh.
+          ditto -x -k "$zip" "$work/unpacked"
+          test "$(ls "$work/unpacked")" = "GOB for Mac"
+          test "$(ls "$work/unpacked/GOB for Mac")" = "GOB.app"
+          app="$work/unpacked/GOB for Mac/GOB.app"
+          codesign --verify --strict --deep "$app"
+          file "$app/Contents/MacOS/GOB" "$app/Contents/Resources/bin/aria2c"
+          test "$(lipo -archs "$app/Contents/MacOS/GOB")" = "$want"
+          test "$(lipo -archs "$app/Contents/Resources/bin/aria2c")" = "$want"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$GOB_VERSION"
+          icon="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' "$app/Contents/Info.plist")"
+          test -s "$app/Contents/Resources/${icon%.icns}.icns"
+          cmp "$app/Contents/Resources/${icon%.icns}.icns" app/resources/icons/GOB.icns
+          test ! -e "$app/Contents/Resources/electron.icns"
+          echo "PASS: $ASSET is $want, layout 'GOB for Mac/GOB.app', signature valid, GOB icon."
+      - name: GOB 1.2.4's Mac update helper installs this build (Intel; the helper opens the app)
+        if: matrix.arch == 'x64'
+        run: bash .github/scripts/test-mac-upgrade.sh "$PWD/app/dist/$ASSET" "$GOB_VERSION" "$ASSET"
       - uses: actions/upload-artifact@v4
         with:
           name: GOB-Mac-${{ matrix.arch }}
-          path: mac/dist/*.zip
+          path: app/dist/${{ matrix.asset }}
           if-no-files-found: error
+
+  mac-arm64-native:
+    # Extra check on a real Apple Silicon Mac when GitHub has one free. Never
+    # blocks a release (not in `release.needs`, continue-on-error) and never
+    # uploads: the published Apple Silicon zip is the cross-built one above.
+    needs: prepare
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 40
+    env: {ARCH: arm64, ASSET: GOB-Mac-Apple-Silicon.zip}
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Build aria2 1.37.0 from the verified source
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.xz -o "$work/aria2.tar.xz"
+          printf '%s  %s\n' 60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b "$work/aria2.tar.xz" | shasum -a 256 -c -
+          tar -xf "$work/aria2.tar.xz" -C "$work"
+          cd "$work/aria2-1.37.0"
+          mkdir "$work/no-pkg-config"
+          export MACOSX_DEPLOYMENT_TARGET=12.0
+          host=""
+          if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
+            export CC="clang -arch arm64" CXX="clang++ -arch arm64"
+            host="--host=aarch64-apple-darwin"
+          fi
+          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure $host --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
+            --without-openssl --without-gnutls --without-libnettle --without-libgcrypt --without-libssh2 --without-libcares --without-sqlite3 --without-libxml2 --without-libexpat
+          make -j"$(sysctl -n hw.ncpu)"
+          otool -L src/aria2c | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; bad=1 } END { exit bad }'
+          test "$(lipo -archs src/aria2c)" = "$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          dest="$GITHUB_WORKSPACE/app/resources/bin/mac-$ARCH"
+          mkdir -p "$dest"
+          cp src/aria2c "$dest/aria2c"
+          cp COPYING "$dest/aria2-COPYING.txt"
+          file "$dest/aria2c"
+      - name: Tests
+        working-directory: app
+        env: {GOB_ARIA2: '${{ github.workspace }}/app/resources/bin/mac-arm64/aria2c'}
+        run: npm ci && npm test
+      - name: Build, ad-hoc sign and package
+        working-directory: app
+        env:
+          GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
+          GOB_REQUIRE_KEY: '1'
+        run: node scripts/build.mjs mac && test -f "dist/$ASSET"
+      - name: GOB 1.2.4's Mac update helper installs this build
+        run: bash .github/scripts/test-mac-upgrade.sh "$PWD/app/dist/$ASSET" "$GOB_VERSION" "$ASSET"
+
   release:
-    needs: [prepare, windows, mac]
+    needs: [prepare, test, windows, mac]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
       - uses: actions/download-artifact@v4
-        with:
-          path: release-files
-          merge-multiple: true
-      - name: Create manifest from actual release asset bytes
+        with: {path: release-files, pattern: 'GOB-*', merge-multiple: true}
+      - name: Create the update manifest from the real release bytes
         shell: python
         run: |
           import hashlib,json,os,pathlib
@@ -153,60 +303,45 @@ jobs:
               file=root/name
               assert file.stat().st_size>0
               assets[platform]={'url':f'https://github.com/motionsamm-lgtm/dropbox-downloader/releases/download/gob-v{version}/{name}','size':file.stat().st_size,'sha256':hashlib.sha256(file.read_bytes()).hexdigest()}
+          assert assets['windows']['size'] < 314572800, '1.2.4 refuses Windows updates over 300 MB'
           (root/'gob-update.json').write_text(json.dumps({'version':version,'assets':assets},indent=2))
       - uses: actions/upload-artifact@v4
-        with:
-          name: GOB-update-manifest
-          path: release-files/gob-update.json
-          if-no-files-found: error
-      - name: Publish tested stable release and update feed
+        with: {name: GOB-update-manifest, path: release-files/gob-update.json, if-no-files-found: error}
+      - name: Publish the tested release and update feed
         if: inputs.publish && github.ref_name == 'main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > "$RUNNER_TEMP/notes.md" <<'EOF'
-          Blue doodle goblin on a matte black tile, with transparent outer corners, on Windows and Mac. Existing download interface, transfer engine, saved progress and history are preserved. Windows includes the native GOB process identity and standard installer from the working Windows test build.
+          notes="docs/GOB-$GOB_VERSION.md"
+          test -f "$notes" || { echo "Missing $notes"; exit 1; }
+          gh release create "gob-v$GOB_VERSION" release-files/* --target "${{ needs.prepare.outputs.sha }}" --latest --title "GOB $GOB_VERSION - Grab Our Bytes" --notes-file "$notes"
 
-          In GOB, choose Check for updates, then Update GOB after pausing or finishing downloads. The app verifies the release file before installation. Windows installer-upgrade and Mac replacement-helper checks gate publication, alongside build and regression tests. Mac packages have architecture, signature and regression checks. Apple Silicon is cross-compiled on an Intel build machine; native Apple Silicon device testing remains a limitation. Mac builds are ad hoc signed and not notarized. Windows Defender custom scans are checked; the build runner's real-time protection is off, so this is not a Microsoft clearance or a guarantee against future detections.
-          EOF
-          if [ -f "docs/GOB-$GOB_VERSION.md" ]; then cp "docs/GOB-$GOB_VERSION.md" "$RUNNER_TEMP/notes.md"; fi
-          git fetch origin main
-          python - <<'PYCODE'
-          import subprocess
-          changed=subprocess.check_output(['git','diff','--name-only','HEAD','origin/main'],text=True).splitlines()
-          assert all(p.startswith('.github/workflows/') or p.startswith('docs/') or p=='README.md' for p in changed), 'App source changed while building; rebuild before release.'
-          PYCODE
-          publication_sha=$(git rev-parse origin/main)
-          gh release create "gob-v$GOB_VERSION" release-files/* --target "$publication_sha" --latest --title "GOB $GOB_VERSION - Grab Our Bytes" --notes-file "$RUNNER_TEMP/notes.md"
   verify-public:
     if: inputs.publish && github.ref_name == 'main'
     needs: [prepare, release]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
       - uses: actions/download-artifact@v4
-        with:
-          name: GOB-update-manifest
-          path: release-files
-      - name: Verify public anonymous update feed and every update asset
+        with: {name: GOB-update-manifest, path: release-files}
+      - name: Public update feed and every asset are downloadable anonymously
         run: |
-          for attempt in {1..12}; do
+          for attempt in $(seq 1 12); do
             curl --fail --location --retry 3 'https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/gob-update.json' -o live-manifest.json
             if cmp -s live-manifest.json release-files/gob-update.json; then break; fi
             sleep 5
           done
           cmp live-manifest.json release-files/gob-update.json
-          python .github/scripts/verify-live-manifest.py live-manifest.json
+          python3 .github/scripts/verify-live-manifest.py live-manifest.json
+
   live-windows-update:
     needs: [prepare, verify-public]
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.prepare.outputs.sha }}
-      - name: Verify actual 1.0.1 native client through production update feed
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
+      - name: The real GOB 1.2.4 client updates itself from the public feed
         shell: powershell
         run: ./.github/scripts/test-live-windows-update.ps1 -Version $env:GOB_VERSION
