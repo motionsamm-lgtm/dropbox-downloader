@@ -1,4 +1,4 @@
-# After publishing: the real GOB 1.2.4 client discovers, downloads, verifies
+﻿# After publishing: the real GOB 1.2.4 client discovers, downloads, verifies
 # and installs the new release from the public update feed.
 param([string]$Version)
 $ErrorActionPreference = 'Stop'
@@ -10,12 +10,15 @@ Expand-Archive $zip $old
 $app = Join-Path $old 'GOB.exe'
 $state = Join-Path $env:LOCALAPPDATA 'GOB\update-state.json'
 $dummy = Start-Process cmd.exe -ArgumentList '/c ping -n 30 127.0.0.1 >nul' -PassThru
-$check = Start-Process $app -ArgumentList ('--update Check {0}' -f $dummy.Id) -PassThru
-if (-not $check.WaitForExit(60000) -or $check.ExitCode) { throw '1.2.4 could not check the production feed.' }
+# 1.2.4's launcher needs: --update <Check|Install> <pid> <32-hex request id>.
+$rid = [Guid]::NewGuid().ToString('N')
+function Show-State { if (Test-Path $state) { Write-Host "update-state.json: $(Get-Content $state -Raw)" } }
+$check = Start-Process $app -ArgumentList ('--update Check {0} {1}' -f $dummy.Id, $rid) -PassThru
+if (-not $check.WaitForExit(60000) -or $check.ExitCode) { Show-State; throw '1.2.4 could not check the production feed.' }
 $result = Get-Content $state -Raw | ConvertFrom-Json
-if ($result.status -ne 'Available' -or $result.version -ne $Version) { throw "1.2.4 did not discover $Version ($($result.status) $($result.version))." }
-$install = Start-Process $app -ArgumentList ('--update Install {0}' -f $dummy.Id) -PassThru
-if (-not $install.WaitForExit(300000) -or $install.ExitCode) { throw '1.2.4 could not launch the verified update.' }
+if ($result.status -ne 'Available' -or $result.version -ne $Version -or $result.requestId -ne $rid) { Show-State; throw "1.2.4 did not discover $Version ($($result.status) $($result.version))." }
+$install = Start-Process $app -ArgumentList ('--update Install {0} {1}' -f $dummy.Id, $rid) -PassThru
+if (-not $install.WaitForExit(300000) -or $install.ExitCode) { Show-State; throw '1.2.4 could not launch the verified update.' }
 $installed = Join-Path $env:LOCALAPPDATA 'Programs\GOB\GOB.exe'
 $until = (Get-Date).AddSeconds(240)
 do {

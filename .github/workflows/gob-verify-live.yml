@@ -1,0 +1,19 @@
+name: Verify a published GOB release (no publishing)
+# Re-checks an already published release: the public update feed and the real
+# GOB 1.2.4 Windows client updating itself from it. Never creates or edits releases.
+on:
+  workflow_dispatch:
+    inputs:
+      version: {description: 'Published version, e.g. 2.0.0', required: true}
+permissions:
+  contents: read
+jobs:
+  live-windows-update:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env: {GOB_VERSION: '${{ inputs.version }}'}
+    steps:
+      - uses: actions/checkout@v5
+      - name: The real GOB 1.2.4 client updates itself from the public feed
+        shell: powershell
+        run: ./.github/scripts/test-live-windows-update.ps1 -Version $env:GOB_VERSION
