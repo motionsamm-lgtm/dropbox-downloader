@@ -54,8 +54,22 @@ section{padding:70px 0}
 .step::before{counter-increment:s;content:counter(s);position:absolute;top:-22px;left:24px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:50%;background:var(--sun);display:flex;align-items:center;justify-content:center;font-family:Silkscreen;font-size:18px}
 .step h3{font-size:21px;margin-bottom:6px}.step p{margin:0;color:var(--muted)}
 .dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.dl .card{display:flex;flex-direction:column;gap:12px;box-shadow:6px 6px 0 var(--ink)}
-.dl h3{font-size:24px}.dl p{margin:0;color:var(--muted);font-size:15px;flex:1}
+.dl{padding-top:40px}
+.dl .card{position:relative;display:flex;flex-direction:column;gap:12px;padding:30px 26px 26px;box-shadow:8px 8px 0 var(--ink)}
+.dl .card.in{transition:transform .3s cubic-bezier(.2,1.4,.4,1),box-shadow .3s ease;transition-delay:0s!important}
+.dl .card:hover{transform:translate(-3px,-6px) rotate(-1deg);box-shadow:12px 14px 0 var(--ink)}
+.dl .win{background:#FFE9A8}.dl .mac{background:#E6D3FF}.dl .intel{background:#BFE6FA}
+.dl .chip{background:#fff;align-self:flex-start}
+.dl .art{position:absolute;top:-46px;right:18px;width:96px;height:96px;transform:rotate(9deg);filter:drop-shadow(4px 4px 0 var(--ink));transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+.dl .card:hover .art{transform:rotate(-6deg) scale(1.08)}
+.dl h3{font-size:28px;letter-spacing:-.5px}.dl p{margin:0;color:var(--ink);font-size:15px;flex:1}
+.dl .meta{font-family:Silkscreen,monospace;font-size:11px;letter-spacing:1px;color:var(--muted)}
+.dl .btn{justify-content:center;background:var(--ink);color:var(--cream);font-size:17px;padding:16px 22px;box-shadow:4px 4px 0 #fff,4px 4px 0 2.5px var(--ink)}
+.dl .btn svg{transition:transform .2s ease}.dl .btn:hover svg{transform:translateY(3px)}
+.dl .mine-badge{display:none;position:absolute;top:-16px;left:18px;padding:6px 12px;border:2.5px solid var(--ink);border-radius:999px;background:var(--teal);font-family:Silkscreen,monospace;font-size:11px;transform:rotate(-4deg);animation:nudge 1.6s ease-in-out infinite}
+.dl .card.mine .mine-badge{display:block}
+.dl .card.mine{outline:4px dashed var(--ink);outline-offset:8px}
+@keyframes nudge{50%{transform:rotate(-4deg) translateY(-4px)}}
 details{border:2.5px solid var(--ink);border-radius:16px;background:#fff;padding:16px 20px;margin-bottom:14px;box-shadow:4px 4px 0 var(--teal)}
 summary{cursor:pointer;font-weight:700;font-size:17px}
 details p{margin:10px 0 0;color:var(--muted)}
@@ -75,6 +89,7 @@ footer.night .logo span{box-shadow:3px 3px 0 var(--pink)}
 .feat:nth-child(3n+2){box-shadow:6px 6px 0 #FF5A4E}
 .feat:nth-child(3n){box-shadow:6px 6px 0 var(--pink)}
 @media (max-width:860px){.hero,.grid,.steps,.dl{grid-template-columns:1fr}.hero{padding-top:10px}.steps{gap:44px}}
+@media (max-width:860px){.dl{gap:70px;padding-top:50px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 </style>
 </head>
@@ -132,11 +147,11 @@ footer.night .logo span{box-shadow:3px 3px 0 var(--pink)}
 <div class="wrap">
 <h2 class="sec-title reveal">Get GOB</h2>
 <div class="dl">
-<div class="card reveal"><span class="chip px">WINDOWS</span><h3>Windows 10 / 11</h3><p>Run the installer, choose Install, then open GOB from the Start menu.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Setup.exe">Download for Windows</a></div>
-<div class="card reveal"><span class="chip px" style="background:var(--lav)">MAC · M-SERIES</span><h3>Apple Silicon</h3><p>For Macs with M1, M2, M3 or M4 chips. Needs macOS 14 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Apple-Silicon.zip">Download for Mac</a></div>
-<div class="card reveal"><span class="chip px" style="background:#A9DDF7">MAC · INTEL</span><h3>Intel Mac</h3><p>For older Macs with an Intel processor. Needs macOS 14 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Intel.zip">Download for Intel</a></div>
+<div class="card win reveal" data-os="win"><span class="mine-badge">YOUR COMPUTER</span><img class="art" src="GOB.png" alt=""><span class="chip px">WINDOWS</span><h3>Windows 10 / 11</h3><p>Run the installer, choose Install, then open GOB from the Start menu.</p><span class="meta">.EXE INSTALLER · 64-BIT</span><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Setup.exe"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 11l6 6 6-6M5 21h14"/></svg>Download for Windows</a></div>
+<div class="card mac reveal" data-os="mac"><span class="mine-badge">YOUR COMPUTER?</span><img class="art" src="GOB.png" alt=""><span class="chip px">MAC · M-SERIES</span><h3>Apple Silicon</h3><p>For Macs with M1, M2, M3 or M4 chips. Needs macOS 14 or newer.</p><span class="meta">.ZIP · DRAG TO APPLICATIONS</span><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Apple-Silicon.zip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 11l6 6 6-6M5 21h14"/></svg>Download for Mac</a></div>
+<div class="card intel reveal"><img class="art" src="GOB.png" alt=""><span class="chip px">MAC · INTEL</span><h3>Intel Mac</h3><p>For older Macs with an Intel processor. Needs macOS 14 or newer.</p><span class="meta">.ZIP · DRAG TO APPLICATIONS</span><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Intel.zip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v13M6 11l6 6 6-6M5 21h14"/></svg>Download for Intel</a></div>
 </div>
-<p style="margin-top:26px"><a href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases">All versions and release notes</a></p>
+<p style="margin-top:26px">Not sure which Mac you have? Apple menu → About This Mac: "Apple M…" means Apple Silicon, "Intel" means Intel. · <a href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases">All versions and release notes</a></p>
 </div>
 </section>
 
@@ -157,6 +172,9 @@ footer.night .logo span{box-shadow:3px 3px 0 var(--pink)}
 <script>
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%3)*80+'ms';io.observe(el)});
+{const ua=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||navigator.userAgent||'';
+const os=/win/i.test(ua)?'win':/mac/i.test(ua)?'mac':'';
+if(os){const c=document.querySelector('.dl [data-os="'+os+'"]');if(c)c.classList.add('mine')}}
 </script>
 </body>
 </html>
