@@ -12,6 +12,7 @@
 2. **Disk space for the full-folder test.** C: has 87 GB free and the folder is about 290 GB. The lab will delete each file right after its MD5 passes, which needs about 70 GB at peak (2 big files at once). If you'd rather keep the files, a drive with 300 GB free is needed.
 
 ## Real Drive download history (UTC): check before every real download
+Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It prints UTC now, the last real download and today's total, and refuses under 24 h or over 50 GB/day. Use `record` to log the attempt. The ledger (`lab/drive-ledger.json`) stores only a hash of each id.
 | File (test folder) | id (short) | Size | Last real download | Next allowed |
 |---|---|---|---|---|
 | Copy of C1224.MP4 | 1yL-…cQL | 2.24 GiB | 2 Dec 08:06 | 3 Dec 08:06 |
@@ -122,7 +123,7 @@
     - the store keeps only an encrypted blob, survives a restart, and Sign out deletes it;
     - it refuses to store without safeStorage or without a signed-in cookie.
   - Real check (no credentials typed): Google's sign-in page loads in the in-memory Electron window with the default UA (`…Chrome/x Electron/45.3.2…`) at `accounts.google.com/v3/signin/identifier`, with no "not secure" message at the email step. The password step needs Sam (NEEDS SAM).
-- 2 Dec 2026 ~10:25 UTC, **cookie freshness (queue item 2)**:
+- 2 Dec 2026 ~10:18 UTC, **cookie freshness (queue item 2)**:
   - Research: Google sets a new `__Secure-1PSIDTS` about every 600 s (via `RotateCookies`). One report says a frozen value still worked for 32+ h. SID and `__Secure-1PSID` last a long time. This is unofficial: <https://github-users.yhajoa.workers.dev/teng-lin/notebooklm-py/blob/main/docs/auth-cookie-lifecycle.md>
   - Built `google.refresh()`. While a Drive job runs, at most every 30 min:
     - put the saved cookies into the in-memory session;
@@ -131,13 +132,13 @@
     - clear the session.
   - Quota while signed in now says "Google refused this file even with your Google login … sign in again", and the log records `Google sign-in used: yes/no` (never the cookie). Test added.
   - Other sources (fast.io, helpdeskgeek) say the limit is per file and cookies "may not" clear it. Only the real test will tell.
-- 2 Dec 2026 ~10:35 UTC, **"make a copy" research (idea 2)**:
+- 2 Dec 2026 ~10:19 UTC, **"make a copy" research (idea 2)**:
   - JDownloader's signed-in web calls use `clients6.google.com/drive/v2internal/files/<id>` with `Authorization: SAPISIDHASH …`, `X-Goog-Authuser: 0` and `X-Origin: https://drive.google.com`. It scrapes a web key from the Drive page.
   - There is **no copy/delete/emptyTrash call** in any source I read. The copy request shape (`POST …/v2internal/files/<id>/copy`) is a guess for now and needs reading the Drive web client's own traffic with Sam's sign-in.
   - Parked until prototype 1's real test says whether it's needed.
-- 2 Dec 2026 ~10:35 UTC: full suite **59/59 pass**, plus the 3 Drive lab engine tests and the cookie and session tests.
+- 2 Dec 2026 ~10:19 UTC: full suite **59/59 pass**, plus the 3 Drive lab engine tests and the cookie and session tests.
 
-## Ranked queue (2 Dec, 10:15 UTC)
+## Ranked queue (2 Dec, 10:20 UTC)
 1. **Signed-in cookies, real test**: blocked on Sam's sign-in (NEEDS SAM). Then one quota-locked file, small first, within the 24 h rule.
 2. **Cookie freshness**: built (`refresh()`, every 30 min while Drive jobs run). It needs a real signed-in session to verify.
 3. **Automatic "make a copy"** with the signed-in session: only if 1 fails on the real folder.

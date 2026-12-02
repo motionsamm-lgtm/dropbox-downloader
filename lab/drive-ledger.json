@@ -1,0 +1,6 @@
+{
+  "entries": [
+    {"at": "2026-12-01T13:57:00.000Z", "hash": "4a98c81a7b9e45e5", "bytes": 5000000000, "label": "C1461 (seeded from TEST-REPORT; latest of 1 Dec 11:39-13:57)"},
+    {"at": "2026-12-02T08:06:00.000Z", "hash": "6e56bfd62da3c2c6", "bytes": 2405181685, "label": "Copy of C1224.MP4 (seeded)"}
+  ]
+}
