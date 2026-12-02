@@ -144,6 +144,7 @@ export async function startFixture({files = {}} = {}) {
   // --- Google Drive imitation -------------------------------------------
   const driveFiles = files;  // id -> {name, size, mode, parent, fails}
   const driveCounters = new Map();
+  const driveSeen = [];  // signedin mode: one entry per request
   const dbump = key => { const n = (driveCounters.get(key) || 0) + 1; driveCounters.set(key, n); return n; };
   function drive(req, res, url, parts) {
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -183,6 +184,14 @@ export async function startFixture({files = {}} = {}) {
           if (r && Number(r[2]) - Number(r[1]) < 100000) return send(req, res, body, {etag: ''});
           return html(res, 200, '<html><head><title>Google Drive - Quota exceeded</title></head><body><p>Too many users have viewed or downloaded this file recently.</p></body></html>');
         }
+        case 'signedin': {
+          // Drive lab: quota page for anonymous requests (every request,
+          // ranged or not); the file for requests carrying the signed-in cookie.
+          const signed = /(?:^|;\s*)SID=fixture-signed-in(?:;|$)/.test(req.headers.cookie || '');
+          driveSeen.push({id, signed, range: req.headers.range || ''});
+          if (signed) return send(req, res, body, {etag: ''});
+          return html(res, 200, '<html><head><title>Google Drive - Quota exceeded</title></head><body><p>Too many users have viewed or downloaded this file recently.</p></body></html>');
+        }
         case 'norange':
           return send(req, res, body, {ranges: false, etag: ''});
         case 'r429':
@@ -201,7 +210,7 @@ export async function startFixture({files = {}} = {}) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   return {
-    base, state, bytesFor,
+    base, state, bytesFor, driveSeen,
     close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(() => resolve()); })
   };
 }

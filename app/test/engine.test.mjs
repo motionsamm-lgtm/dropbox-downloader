@@ -217,6 +217,35 @@ test('Drive: a quota page marks the file "Quota (retry later)"', async t => {
   assert.match(job.message, /Quota \(retry later\)/);
 });
 
+test('Drive lab: signed out, a signed-in-only file shows Quota', async t => {
+  const files = {signedfile1: {name: 'locked.mp4', size: 1500000, mode: 'signedin'}};
+  const {engine, dest} = await setup(t, {files});
+  const job = await settled(engine, await start(engine, dest, driveFile('signedfile1')));
+  assert.equal(job.status, 'Quota');
+});
+
+test('Drive lab: with the user’s Google cookies every request (probe and aria2) is signed in, and the cookie never reaches the log', async t => {
+  const files = {signedfile2: {name: 'locked2.mp4', size: 2500000, mode: 'signedin'}};
+  const asked = [];
+  const driveCookies = url => { asked.push(url); return 'SID=fixture-signed-in; HSID=secretvalue42'; };
+  const {engine, dest, root, fx} = await setup(t, {files, driveCookies});
+  const id = await start(engine, dest, driveFile('signedfile2'));
+  const job = await settled(engine, id);
+  assert.equal(job.status, 'Completed', job.message);
+  await expectFile(path.join(dest, 'locked2.mp4'), 'locked2.mp4', 2500000);
+  assert.ok(fx.driveSeen.length >= 2 && fx.driveSeen.every(r => r.signed), 'every Drive request carried the cookie');
+  assert.ok(fx.driveSeen.some(r => !r.range || !/^bytes=0-4095$/.test(r.range)), 'aria2 (not just the probe) was signed in');
+  assert.ok(asked.length > 0);
+  const log = await readLog(root, id);
+  assert.match(log, /MD5 matched/);
+  assert.doesNotMatch(log, /secretvalue42|fixture-signed-in/);
+  for (const entry of await fs.readdir(path.join(root, 'data'), {recursive: true, withFileTypes: true})) {
+    if (!entry.isFile()) continue;
+    const text = await fs.readFile(path.join(entry.parentPath, entry.name), 'latin1');
+    assert.doesNotMatch(text, /secretvalue42/, `cookie written to ${entry.name}`);
+  }
+});
+
 test('Drive: quota that only blocks whole-file requests is detected (aria2 is never left looping)', async t => {
   const files = {rangequota1: {name: 'partial.mp4', size: 1000000, mode: 'rangequota'}};
   const {engine, dest} = await setup(t, {files});

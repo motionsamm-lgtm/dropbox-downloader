@@ -14,6 +14,7 @@ import {
   driveApiMediaRequest, driveUsercontentRequest, isGoogleDriveLink, parseGoogleDriveLink, API as DRIVE_API, USERCONTENT
 } from './gdrive.mjs';
 import {compareSource, plainRequestCheck, probe as defaultProbe} from './probe.mjs';
+import {mergeCookieHeaders} from './gcookies.mjs';
 import {Adaptive, backoffSeconds, folderAllocation, folderParallel, formatCountdown, LIMITS, ProviderGate} from './scheduler.mjs';
 import {JobStore, UUID} from './store.mjs';
 import {assertRealDirectory, checkHeader, checkSaveLocation, digestFile, publish as defaultPublish, verifyPrefix} from './verify.mjs';
@@ -80,9 +81,9 @@ export async function findLegacyPartial(job, sample) {
 
 export class Engine {
   constructor({dataDir, aria, emit = () => {}, trash, settings = () => ({}), request = fetch, sleep = delay,
-    driveApiKey = '', providers = {}, publish = defaultPublish, probe = defaultProbe, version = 'GOB 2.0.0',
+    driveApiKey = '', providers = {}, publish = defaultPublish, probe = defaultProbe, version = 'GOB 2.0.0', driveCookies = () => '',
     online = () => true, gate = new ProviderGate(), now = Date.now, canRun = () => true}) {
-    Object.assign(this, {dataDir, aria, emit, trash, settings, request, sleep, driveApiKey, publish, probe, version, online, gate, now, canRun});
+    Object.assign(this, {dataDir, aria, emit, trash, settings, request, sleep, driveApiKey, publish, probe, version, online, gate, now, canRun, driveCookies});
     this.providers = {
       dropbox: {parse: parseDropboxLink, allow: allowedDropboxRedirect, list: listDropboxFolder, ...providers.dropbox},
       drive: {apiBase: DRIVE_API, usercontent: USERCONTENT, allow: allowedDriveRedirect, folderPage: undefined, ...providers.drive}
@@ -419,10 +420,14 @@ export class Engine {
     if (!request) throw new DownloadError('Google Drive returned a page GOB does not recognise instead of the file.', {kind: 'unusable'});
     const sample = await this.probe(request.url, {
       signal, request: this.request, allow: this.providers.drive.allow, headers: request.headers, provider: 'Google Drive',
+      // Drive lab: the user's own Google cookies (empty when signed out).
+      // Never logged; only passed as request headers.
+      cookiesFor: request.route === 'usercontent' ? url => this.driveCookies(url) : undefined,
       onHtml: (text, info) => classifyDrivePage(text, info.url)
     });
     const headers = {...request.headers};
-    if (sample.cookies) headers.Cookie = sample.cookies;
+    const cookie = mergeCookieHeaders(request.route === 'usercontent' ? this.driveCookies(sample.url) : '', sample.cookies);
+    if (cookie) headers.Cookie = cookie;
     // aria2's first request carries no Range header; make sure Google serves
     // the file to that request too (quota and warning pages only show there).
     await plainRequestCheck(sample.url, {

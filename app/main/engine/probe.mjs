@@ -1,6 +1,7 @@
 // Range probe: confirm the link returns real file bytes (not a web page),
 // read the total size and the SHA-256 of the first bytes, and learn whether
 // the server honours byte ranges.
+import {mergeCookieHeaders} from './gcookies.mjs';
 import {DownloadError, retryAfterSeconds, sha256} from './util.mjs';
 
 const MAX_HTML = 1024 * 1024;
@@ -23,7 +24,7 @@ async function readText(response, limit = MAX_HTML) {
 
 // onHtml(text, {url, status, cookies}) returns {next: url} to follow a
 // confirmation form, or throws a classified DownloadError.
-export async function probe(url, {signal, request = fetch, allow = () => true, headers = {}, provider = 'Dropbox', onHtml, timeoutMs = 25000} = {}) {
+export async function probe(url, {signal, request = fetch, allow = () => true, headers = {}, provider = 'Dropbox', onHtml, timeoutMs = 25000, cookiesFor} = {}) {
   const timeout = AbortSignal.any([signal || new AbortController().signal, AbortSignal.timeout(timeoutMs)]);
   let current = new URL(url);
   let start = current.href;
@@ -35,7 +36,12 @@ export async function probe(url, {signal, request = fetch, allow = () => true, h
     try {
       response = await request(current, {
         redirect: 'manual', signal: timeout,
-        headers: {Range: 'bytes=0-4095', 'Accept-Encoding': 'identity', ...(cookies.size ? {Cookie: cookieHeader()} : {}), ...headers}
+        headers: (() => {
+          // cookiesFor(url) gives the signed-in user's cookies for this exact
+          // host (Drive lab); server-set cookies from earlier hops win.
+          const jar = mergeCookieHeaders(cookiesFor?.(current.href) || '', cookieHeader());
+          return {Range: 'bytes=0-4095', 'Accept-Encoding': 'identity', ...(jar ? {Cookie: jar} : {}), ...headers};
+        })()
       });
     } catch (error) {
       if (signal?.aborted) throw error;
