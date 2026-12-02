@@ -3,3 +3,5 @@
 **/payload.zip
 **/aria2c.exe
 .DS_Store
+lab/.guard-token.json
+lab/runs/

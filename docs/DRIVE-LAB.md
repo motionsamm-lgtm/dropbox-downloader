@@ -137,6 +137,15 @@ Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It print
   - There is **no copy/delete/emptyTrash call** in any source I read. The copy request shape (`POST …/v2internal/files/<id>/copy`) is a guess for now and needs reading the Drive web client's own traffic with Sam's sign-in.
   - Parked until prototype 1's real test says whether it's needed.
 - 2 Dec 2026 ~10:19 UTC: full suite **59/59 pass**, plus the 3 Drive lab engine tests and the cookie and session tests.
+- 2 Dec 2026 ~10:25 UTC, **real-run tooling**:
+  - `lab/drive-guard.mjs`: enforces 24 h per file and 50 GB per day in UTC, with a ledger of hashed ids. `record` writes a one-attempt token that lasts 10 min.
+  - `app/main/lab-runner.mjs` (dev builds only, `GOB_LAB_RUN` + `GOB_DATA_DIR`) runs one real **single-file** Drive download with the lab folder's Google session:
+    - it refuses without a matching fresh token, and refuses folders;
+    - it stops at the first Quota or Cooling, so there are no automatic retries against Google;
+    - on success it deletes the verified file with `fs.rm` and removes the job, so it can never resume;
+    - the result JSON holds no link and no cookie.
+  - Fixture tests pass.
+  - **Found:** a folder job re-queues any finished file that has gone missing when it resumes. So "delete each file after MD5" during a folder run could cause a second real download. The full-folder test must either keep the files (needs ~290 GB) or get a lab-only "verified and removed" marker first (to build next).
 
 ## Ranked queue (2 Dec, 10:20 UTC)
 1. **Signed-in cookies, real test**: blocked on Sam's sign-in (NEEDS SAM). Then one quota-locked file, small first, within the 24 h rule.
@@ -150,5 +159,6 @@ Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It print
 Signed-in cookies (prototype 1), sent with every Drive request including aria2's. Fixture tests pass. A real test needs Sam's sign-in.
 
 ## Next
+- Build a lab-only "verified and removed" marker, so a folder run can delete each verified file without re-downloading it on resume. Fixture-test it with a folder that pauses mid-way and resumes.
 - Prototype 2 design, so it is ready if 1 fails: "make a copy" with the signed-in session (Drive web `files.copy` through `clients6.google.com/drive/v2internal` with SAPISIDHASH, as JDownloader's web API calls do). Research the exact request first.
 - When Sam has signed in: one real download of the smallest quota-locked test file. Check `date -u` against the last-download table first.

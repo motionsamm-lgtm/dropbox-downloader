@@ -411,6 +411,11 @@ app.whenReady().then(async () => {
     });
     return;
   }
+  if (!app.isPackaged && process.env.GOB_LAB_RUN && devDataDir) {
+    const {runLab} = await import('./lab-runner.mjs');
+    runLab({engine, google, file: process.env.GOB_LAB_RUN, exit: () => app.exit(0)});
+    return;
+  }
   if (!app.isPackaged && process.env.GOB_CAPTURE_DIR) {
     // Dev-only UI check: screenshot every screen in every theme at the
     // minimum window size and full screen (build plan 8.6).
