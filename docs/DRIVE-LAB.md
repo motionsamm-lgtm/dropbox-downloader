@@ -49,7 +49,38 @@ Branch: `drive-lab`. Nothing here ships until it passes the bar below. In GOB 2.
 
 ### JDownloader
 - Has a Google Drive plugin with "account cookie login" (cookies exported from the browser). A 2021 forum report shows cookie-login accounts still failing with "plugin outdated". JDownloader's own message for quota is "try later or add Google account". <https://forums.anandtech.com/threads/strange-blocking-with-jdownloader-and-google-drive.2600794/post-40700173>, <https://itch.io/post/11348509>
-- Still to read: the plugin source (`GoogleDrive.java` in the JDownloader SVN) for how it builds the signed-in request.
+- Source read 2 Dec (mirror `github.com/mirror/jdownloader`, `src/jd/plugins/hoster/GoogleDrive.java`; first 40k chars verbatim, rest summarised):
+  - Login is **cookie-only** (`FEATURE.COOKIE_LOGIN_ONLY`). It checks the `OSID` cookie for the login.
+  - It keeps **two separate quota timers per file**, one anonymous and one for the account, each for 10 min. So JDownloader also treats "signed-in" as a different quota bucket from anonymous.
+  - Signed in, it downloads through the **website**, not the API: `drive.google.com/u/0/uc?id=…&export=download`. It sends the account cookies and follows the virus-scan form (`downloadForm` / `download-form`).
+  - Link checks POST `drive.google.com/uc?id=…&authuser=0&export=download` with `X-Drive-First-Party: DriveViewer`. Signed-in web calls add `Authorization: SAPISIDHASH …`, `X-Goog-Authuser: 0` and `X-Origin`.
+  - How it spots each error:
+    - quota: "Too many users have viewed or downloaded this file recently", `uc-error-caption`, or API reason `downloadQuotaExceeded`;
+    - IP block: 403 with "your computer or network may be sending automated queries".
+  - It has **no "make a copy" code**.
+
+### gdown source (2 Dec)
+- `download.py`: the first request is `drive.google.com/uc?id=…`.
+  - It parses the confirm page in this order: a `/uc?export=download…` link, then the `#download-form` (it merges **every** hidden input, so uuid/confirm/at come from the form), then a `"downloadUrl"` in JSON, then the `uc-error-subcaption` error.
+  - Fallback: `drive.google.com/open?id=…`.
+  - Cookies are just a requests session jar (`~/.cache/gdown/cookies.txt`, 0600) with a fixed Chrome UA. There is no special signed-in endpoint: the gain comes only from sending the account cookies.
+  - It never retries on quota.
+- **So the whole "signed-in" trick is: same URLs, plus the user's google.com cookies.** That is what prototype 1 does.
+
+### rclone drive backend (2 Dec)
+- `downloadQuotaExceeded` is **not** worked around; it is only an optional stop (`--drive-stop-on-download-limit`).
+- It sends resource keys as the `X-Goog-Drive-Resource-Keys: id/key` header, which GOB already does.
+- `--drive-acknowledge-abuse` adds `acknowledgeAbuse=true` for "cannotDownloadAbusiveFile".
+- The docs call download limits undocumented ("10 TiB a day", "750 GiB upload a day"). Server-side copies have their own rate limit, and the advice on "User rate limit exceeded" is to wait 24 h.
+- rclone's shared client_id is being retired during 2026.
+
+### yt-dlp cookie reading (2 Dec, `yt_dlp/cookies.py`)
+- Firefox profiles live in:
+  - Windows: `%APPDATA%\Mozilla\Firefox\Profiles`, plus the Microsoft Store path `%LOCALAPPDATA%\Packages\Mozilla.Firefox_n80bbvh6b1yt2\LocalCache\Roaming\Mozilla\Firefox\Profiles`;
+  - macOS: `~/Library/Application Support/Firefox/Profiles`.
+- It picks the newest `cookies.sqlite`. It reads `moz_cookies(host,name,value,path,expiry,isSecure)` and checks schema ≤ 17; from schema 16, expiry is in ms.
+- It **copies the DB first** because Firefox locks it. It copies only the main file, not `-wal`, so very recent cookies can be missing. GOB should copy `-wal` too.
+- Chrome on Windows: **no v20 (App-Bound) support**. It falls back to DPAPI and fails (yt-dlp issue 10927). This confirms: don't plan on reading Chrome/Edge cookies on Windows.
 
 ## Plan (in this order)
 1. **"Use my Google login" via session cookies**
