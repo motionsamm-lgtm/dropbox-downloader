@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOB — Grab Our Bytes</title>
+<meta name="description" content="Free download manager for Dropbox links. Resumes where it stopped, downloads big folders as real files, and checks every file before it's saved.">
+<link rel="icon" href="GOB.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1E1A1D;--pink:#FF8AD8;--teal:#5BBFBA;--lav:#D9B8FF;--cream:#FFF8F2;--sun:#FFE9A8;--muted:#4A4248}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:var(--pink);line-height:1.55}
+a{color:var(--ink)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+.px{font-family:Silkscreen,monospace;letter-spacing:1px}
+h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;line-height:1.05;margin:0}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 24px;border:2.5px solid var(--ink);border-radius:999px;background:var(--lav);box-shadow:4px 4px 0 var(--ink);font-weight:700;font-size:16px;text-decoration:none;transition:transform .12s ease,box-shadow .12s ease}
+.btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+.btn.alt{background:var(--cream)}
+.btn small{font-family:Silkscreen,monospace;font-size:10px;font-weight:400}
+.card{background:#fff;border:2.5px solid var(--ink);border-radius:20px;box-shadow:6px 6px 0 var(--teal);padding:24px}
+.chip{display:inline-block;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--sun);font-size:11px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:'Bricolage Grotesque';font-weight:800;font-size:22px}
+.logo span{width:42px;height:42px;border:2.5px solid var(--ink);border-radius:12px;background:var(--lav);box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-family:Silkscreen;font-size:11px;font-weight:400}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:40px 0 80px}
+.hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-2px}
+.hero p{font-size:19px;max-width:520px;margin:20px 0 28px}
+.cta{display:flex;flex-wrap:wrap;gap:14px}
+.note{margin-top:16px;font-size:14px;color:var(--ink)}
+.window{background:var(--cream);border:2.5px solid var(--ink);border-radius:20px;box-shadow:10px 10px 0 var(--ink);overflow:hidden;animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px) rotate(-.4deg)}}
+.bar-top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:2.5px solid var(--ink)}
+.dots{display:flex;gap:7px}.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink);display:block}
+.job{margin:14px;padding:14px;background:#fff;border:2.5px solid var(--ink);border-radius:14px;box-shadow:4px 4px 0 var(--teal)}
+.job b{display:block;font-size:15px}.job em{font-style:normal;font-size:12px;color:var(--muted)}
+.track{margin-top:10px;height:16px;border:2.5px solid var(--ink);border-radius:999px;background:#FFF1E6;overflow:hidden}
+.fill{height:100%;background-color:var(--teal);border-right:2.5px solid var(--ink);background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.4) 0 8px,transparent 8px 16px);background-size:22.6px 22.6px;animation:slide .9s linear infinite,grow 6s ease-in-out infinite alternate}
+@keyframes slide{to{background-position:22.6px 0}}
+@keyframes grow{from{width:18%}to{width:88%}}
+.read{display:flex;justify-content:space-between;margin-top:8px;font-size:10px;color:var(--muted)}
+section{padding:70px 0}
+.band{background:var(--cream);border-top:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink)}
+.sec-title{font-size:clamp(32px,4.5vw,48px);letter-spacing:-1px;margin-bottom:34px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.feat h3{font-size:22px;margin:14px 0 8px}.feat p{margin:0;color:var(--muted)}
+.icon{width:48px;height:48px;border:2.5px solid var(--ink);border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--lav)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;counter-reset:s}
+.step{position:relative;padding-top:34px}
+.step::before{counter-increment:s;content:counter(s);position:absolute;top:-22px;left:24px;width:44px;height:44px;border:2.5px solid var(--ink);border-radius:50%;background:var(--sun);display:flex;align-items:center;justify-content:center;font-family:Silkscreen;font-size:18px}
+.step h3{font-size:21px;margin-bottom:6px}.step p{margin:0;color:var(--muted)}
+.dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.dl .card{display:flex;flex-direction:column;gap:12px;box-shadow:6px 6px 0 var(--ink)}
+.dl h3{font-size:24px}.dl p{margin:0;color:var(--muted);font-size:15px;flex:1}
+details{border:2.5px solid var(--ink);border-radius:16px;background:#fff;padding:16px 20px;margin-bottom:14px;box-shadow:4px 4px 0 var(--teal)}
+summary{cursor:pointer;font-weight:700;font-size:17px}
+details p{margin:10px 0 0;color:var(--muted)}
+footer{padding:40px 0 60px;text-align:center;font-size:14px}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,1.2,.4,1)}
+.reveal.in{opacity:1;transform:none}
+@media (max-width:860px){.hero,.grid,.steps,.dl{grid-template-columns:1fr}.hero{padding-top:10px}.steps{gap:44px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+<a class="logo" href="#"><span>GOB</span>GOB</a>
+<a class="btn alt" href="https://github.com/motionsamm-lgtm/dropbox-downloader" style="padding:9px 16px;font-size:14px">GitHub</a>
+</nav>
+<header class="hero">
+<div>
+<span class="chip px">FREE · WINDOWS + MAC</span>
+<h1 style="margin-top:18px">Grab every byte. No stopping at 99%.</h1>
+<p>GOB downloads big Dropbox files and folders at full speed, picks up where it left off when your connection drops, and checks every file before it's saved.</p>
+<div class="cta">
+<a class="btn" href="#download">Download GOB <small>FREE</small></a>
+<a class="btn alt" href="#how">How it works</a>
+</div>
+<p class="note">No account, no sign-in. Just paste a share link. Google Drive support is in testing.</p>
+</div>
+<div class="window" aria-hidden="true">
+<div class="bar-top"><span class="px" style="font-size:12px">GOB · GRAB OUR BYTES</span><div class="dots"><i style="background:var(--sun)"></i><i style="background:var(--lav)"></i><i style="background:#FF8A80"></i></div></div>
+<div class="job"><b>Brand Reel Footage</b><em>Folder · 142 files · Dropbox</em><div class="track"><div class="fill"></div></div><div class="read px"><span>DOWNLOADING</span><span>16 CONN</span></div></div>
+<div class="job" style="box-shadow:4px 4px 0 var(--lav)"><b>Client_Interview_4K.mov</b><em>File · Dropbox</em><div class="track"><div class="fill" style="animation-delay:0s,-3s"></div></div><div class="read px"><span>RESUMED</span><span>PROGRESS SAVED</span></div></div>
+</div>
+</header>
+</div>
+
+<section class="band">
+<div class="wrap">
+<h2 class="sec-title reveal">Built for people who download big footage.</h2>
+<div class="grid">
+<div class="card feat reveal"><div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E1A1D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div><h3>Resumes where it stopped</h3><p>Wi-Fi dropped or the laptop went to sleep? GOB saves progress as it goes and continues from the same spot.</p></div>
+<div class="card feat reveal"><div class="icon" style="background:var(--sun)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E1A1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div><h3>Brutal speed</h3><p>Splits each file into parts and downloads them at the same time, then backs off on its own if the server pushes back.</p></div>
+<div class="card feat reveal"><div class="icon" style="background:#BDEBD9"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E1A1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><h3>Folders as real folders</h3><p>No more piles of split ZIP files. Shared folders come down file by file, in their original structure.</p></div>
+<div class="card feat reveal"><div class="icon" style="background:#A9DDF7"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E1A1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><h3>Checked before it's saved</h3><p>Every file is verified before it gets its real name, so you never open a broken half-download.</p></div>
+<div class="card feat reveal"><div class="icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E1A1D" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></div><h3>Queue and history</h3><p>Line up several links, pause and resume any of them, and see a clear log of what happened to each download.</p></div>
+<div class="card feat reveal"><div class="icon" style="background:var(--sun)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E1A1D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></div><h3>Updates itself</h3><p>GOB checks for new versions and updates in one click. Every update is checked against its published fingerprint first.</p></div>
+</div>
+</div>
+</section>
+
+<section id="how">
+<div class="wrap">
+<h2 class="sec-title reveal">Three steps. That's it.</h2>
+<div class="steps">
+<div class="card step reveal"><h3>Copy the share link</h3><p>From Dropbox, for a single file or a whole folder. It must be shared with "anyone with the link".</p></div>
+<div class="card step reveal"><h3>Paste it into GOB</h3><p>GOB works out whether it's a file or a folder and where it's from. Pick a save folder and press Start.</p></div>
+<div class="card step reveal"><h3>Walk away</h3><p>Close the lid, lose Wi-Fi, come back tomorrow. Press Resume and GOB carries on from where it stopped.</p></div>
+</div>
+</div>
+</section>
+
+<section id="download" class="band">
+<div class="wrap">
+<h2 class="sec-title reveal">Get GOB</h2>
+<div class="dl">
+<div class="card reveal"><span class="chip px">WINDOWS</span><h3>Windows 10 / 11</h3><p>Run the installer, choose Install, then open GOB from the Start menu.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Setup.exe">Download for Windows</a></div>
+<div class="card reveal"><span class="chip px" style="background:var(--lav)">MAC · M-SERIES</span><h3>Apple Silicon</h3><p>For Macs with M1, M2, M3 or M4 chips. Needs macOS 14 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Apple-Silicon.zip">Download for Mac</a></div>
+<div class="card reveal"><span class="chip px" style="background:#A9DDF7">MAC · INTEL</span><h3>Intel Mac</h3><p>For older Macs with an Intel processor. Needs macOS 14 or newer.</p><a class="btn" href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases/latest/download/GOB-Mac-Intel.zip">Download for Intel</a></div>
+</div>
+<p style="margin-top:26px"><a href="https://github.com/motionsamm-lgtm/dropbox-downloader/releases">All versions and release notes</a></p>
+</div>
+</section>
+
+<section>
+<div class="wrap" style="max-width:820px">
+<h2 class="sec-title reveal">Questions</h2>
+<details class="reveal"><summary>Windows says "Windows protected your PC". Is that normal?</summary><p>Yes. GOB is free and isn't signed with a paid certificate, so Windows warns about it. Click "More info", then "Run anyway".</p></details>
+<details class="reveal"><summary>The Mac says it can't open GOB.</summary><p>Move GOB.app into Applications, then right-click it and choose Open the first time. After that it opens normally.</p></details>
+<details class="reveal"><summary>Do I need a Dropbox account?</summary><p>No. GOB works with links shared as "anyone with the link". Private links that need a sign-in won't work.</p></details>
+<details class="reveal"><summary>Does it cost anything?</summary><p>No. GOB is free.</p></details>
+</div>
+</section>
+
+<footer>
+<a class="logo" href="#" style="justify-content:center;margin-bottom:14px"><span>GOB</span>GOB</a>
+<div class="px" style="font-size:11px">GRAB OUR BYTES · <a href="https://github.com/motionsamm-lgtm/dropbox-downloader">SOURCE ON GITHUB</a></div>
+</footer>
+<script>
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach((el,i)=>{el.style.transitionDelay=(i%3)*80+'ms';io.observe(el)});
+</script>
+</body>
+</html>
