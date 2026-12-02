@@ -24,7 +24,7 @@ export const testParse = link => {
   return {provider: 'dropbox', original: link, urls: [link], name: decodeURIComponent(u.pathname.split('/').pop()), folder: u.pathname.startsWith('/folder/'), key: link};
 };
 
-export async function setup(t, {files = {}, settings = {}, gate, manifest, apiKey = 'AIzaTESTKEY0123456789abcdefgh', fast = 20, trash, driveCookies} = {}) {
+export async function setup(t, {files = {}, settings = {}, gate, manifest, apiKey = 'AIzaTESTKEY0123456789abcdefgh', fast = 20, trash, driveCookies, labDeleteVerified} = {}) {
   const fx = await startFixture({files});
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'gob-test-'));
   const dest = path.join(root, 'saved');
@@ -38,6 +38,7 @@ export async function setup(t, {files = {}, settings = {}, gate, manifest, apiKe
       settings: () => settings, sleep: (ms, v, o) => delay(Math.max(1, ms / fast), v, o),
       driveApiKey: apiKey,
       ...(driveCookies ? {driveCookies} : {}),
+      ...(labDeleteVerified ? {labDeleteVerified} : {}),
       gate: gate || new ProviderGate({unitMs: 200, spacing: [5, 10]}),
       providers: {
         dropbox: {parse: testParse, allow: () => true, list: async () => manifest(fx)},

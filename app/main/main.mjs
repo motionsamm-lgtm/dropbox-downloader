@@ -396,7 +396,9 @@ app.whenReady().then(async () => {
     // Queued Drive jobs wait while Google Drive is switched off.
     canRun: j => j.provider !== 'google-drive' || driveEnabled(),
     // Drive lab: the user's own Google cookies, only while Drive is on.
-    driveCookies: url => driveEnabled() ? google.cookiesFor(url) : ''
+    driveCookies: url => driveEnabled() ? google.cookiesFor(url) : '',
+    // Drive lab, dev builds with a lab data folder only.
+    labDeleteVerified: !app.isPackaged && Boolean(devDataDir) && process.env.GOB_LAB_DELETE_VERIFIED === '1'
   });
   registerIpc();
   await engine.load();

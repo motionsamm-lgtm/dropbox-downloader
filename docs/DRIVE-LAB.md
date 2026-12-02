@@ -9,7 +9,11 @@
    - If it does, use **Import cookies.txt** instead: export google.com cookies only, with a cookies.txt browser extension.
    - The sign-in is saved encrypted (safeStorage) in `C:\GOB-drive-lab\data` only. **Sign out** deletes it.
    - Firefox import isn't possible: Firefox is not installed on this PC.
-2. **Disk space for the full-folder test.** C: has 87 GB free and the folder is about 290 GB. The lab will delete each file right after its MD5 passes, which needs about 70 GB at peak (2 big files at once). If you'd rather keep the files, a drive with 300 GB free is needed.
+2. **Disk space for the full-folder test.** Solved: the lab deletes each file once its MD5 passes, so about 70 GB at peak on C: (87 GB free). If you'd rather keep the files, a drive with 300 GB free is needed.
+3. **The 50 GB/day lab cap versus the ~290 GB folder.** Your bar needs the whole folder in one try, but your lab rule caps real downloads at 50 GB a day. Until you say otherwise, I only test single files under 50 GB a day. Pick one:
+   - A. allow up to 300 GB on 2 test days only;
+   - B. spread one "try" over 6 days, which isn't one try;
+   - C. keep the 50 GB cap and judge on single files.
 
 ## Real Drive download history (UTC): check before every real download
 Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It prints UTC now, the last real download and today's total, and refuses under 24 h or over 50 GB/day. Use `record` to log the attempt. The ledger (`lab/drive-ledger.json`) stores only a hash of each id.
@@ -146,6 +150,11 @@ Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It print
     - the result JSON holds no link and no cookie.
   - Fixture tests pass.
   - **Found:** a folder job re-queues any finished file that has gone missing when it resumes. So "delete each file after MD5" during a folder run could cause a second real download. The full-folder test must either keep the files (needs ~290 GB) or get a lab-only "verified and removed" marker first (to build next).
+- 2 Dec 2026 ~10:30 UTC, **"verified and removed" marker**:
+  - New engine option `labDeleteVerified`. It is set only for dev builds with `GOB_DATA_DIR` and `GOB_LAB_DELETE_VERIFIED=1`.
+  - After a folder file's Google MD5 matches, the file is deleted and the child is marked `labRemoved`. Resume and Retry skip it.
+  - Fixture test: 3 files, 1 hits quota, then Retry. The deleted files were **not** requested again, and the folder completes.
+  - The full folder then needs only ~70 GB peak on C:, which removes NEEDS SAM item 2 (unless Sam wants to keep the files).
 
 ## Ranked queue (2 Dec, 10:20 UTC)
 1. **Signed-in cookies, real test**: blocked on Sam's sign-in (NEEDS SAM). Then one quota-locked file, small first, within the 24 h rule.
@@ -159,6 +168,6 @@ Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It print
 Signed-in cookies (prototype 1), sent with every Drive request including aria2's. Fixture tests pass. A real test needs Sam's sign-in.
 
 ## Next
-- Build a lab-only "verified and removed" marker, so a folder run can delete each verified file without re-downloading it on resume. Fixture-test it with a folder that pauses mid-way and resumes.
+- Folder real-run: extend the runner to list the folder first and run `drive-guard check` for **every** file (and the 50 GB/day sum) before starting. A full 290 GB run breaks the 50 GB/day lab cap, so it needs Sam's OK for that one run (NEEDS SAM item 3).
 - Prototype 2 design, so it is ready if 1 fails: "make a copy" with the signed-in session (Drive web `files.copy` through `clients6.google.com/drive/v2internal` with SAPISIDHASH, as JDownloader's web API calls do). Research the exact request first.
 - When Sam has signed in: one real download of the smallest quota-locked test file. Check `date -u` against the last-download table first.

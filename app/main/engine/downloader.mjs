@@ -81,9 +81,9 @@ export async function findLegacyPartial(job, sample) {
 
 export class Engine {
   constructor({dataDir, aria, emit = () => {}, trash, settings = () => ({}), request = fetch, sleep = delay,
-    driveApiKey = '', providers = {}, publish = defaultPublish, probe = defaultProbe, version = 'GOB 2.0.0', driveCookies = () => '',
+    driveApiKey = '', providers = {}, publish = defaultPublish, probe = defaultProbe, version = 'GOB 2.0.0', driveCookies = () => '', labDeleteVerified = false,
     online = () => true, gate = new ProviderGate(), now = Date.now, canRun = () => true}) {
-    Object.assign(this, {dataDir, aria, emit, trash, settings, request, sleep, driveApiKey, publish, probe, version, online, gate, now, canRun, driveCookies});
+    Object.assign(this, {dataDir, aria, emit, trash, settings, request, sleep, driveApiKey, publish, probe, version, online, gate, now, canRun, driveCookies, labDeleteVerified});
     this.providers = {
       dropbox: {parse: parseDropboxLink, allow: allowedDropboxRedirect, list: listDropboxFolder, ...providers.dropbox},
       drive: {apiBase: DRIVE_API, usercontent: USERCONTENT, allow: allowedDriveRedirect, folderPage: undefined, ...providers.drive}
@@ -834,6 +834,9 @@ export class Engine {
       for (const child of ordered) {
         await fs.mkdir(child.destination, {recursive: true});
         await assertRealDirectory(child.destination);
+        // Drive lab: a file the lab verified (MD5) and then deleted to save
+        // disk stays done; it must never download again.
+        if (child.status === 'Completed' && child.labRemoved) continue;
         if (child.status === 'Completed' && !this.matchesFinished(child.ready, await fileInfo(child.target))) {
           child.status = 'Queued'; child.ready = undefined; child.message = 'The finished file changed or is missing; downloading it again.';
           await children.save(child);
@@ -881,6 +884,13 @@ export class Engine {
           });
           try { await this.runFile.call(proxy, child, signal, childCtx); }
           finally { active--; }
+          // Drive lab only (dev builds): free the disk once Google's MD5 matched.
+          if (this.labDeleteVerified && child.status === 'Completed' && job.provider === 'google-drive' && /^[a-f0-9]{32}$/i.test(child.driveFile?.md5Checksum || '')) {
+            await fs.rm(child.target, {force: true});
+            child.labRemoved = true;
+            await children.save(child);
+            await childCtx.log('Lab: MD5 verified; file deleted to save disk space.');
+          }
           if (child.status === 'Paused' && child.pausedByGoogle) googlePaused = true;
           aggregate();
         }

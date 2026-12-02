@@ -210,7 +210,7 @@ export async function startFixture({files = {}} = {}) {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
   return {
-    base, state, bytesFor, driveSeen,
+    base, state, bytesFor, driveSeen, driveCount: id => driveCounters.get(id) || 0,
     close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(() => resolve()); })
   };
 }

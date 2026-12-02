@@ -281,6 +281,30 @@ test('Drive: files without range support download as one stream', async t => {
   await expectFile(path.join(dest, 'stream.mov'), 'stream.mov', 1500000);
 });
 
+test('Drive lab: folder run deletes each verified file and never downloads it again on Retry', async t => {
+  const files = {
+    labroot0001: {name: 'Lab', folder: true},
+    lfa00000001: {name: 'A.mp4', size: 2500000, parent: 'labroot0001'},
+    lfb00000002: {name: 'B.mp4', size: 1800000, parent: 'labroot0001', mode: 'quota'},
+    lfc00000003: {name: 'C.mp4', size: 900000, parent: 'labroot0001'}
+  };
+  const {engine, dest, fx, root} = await setup(t, {files, labDeleteVerified: true});
+  const id = await start(engine, dest, 'https://drive.google.com/drive/folders/labroot0001');
+  let job = await settled(engine, id);
+  assert.equal(job.status, 'Quota', job.message);
+  assert.equal(job.completedFiles, 2);
+  await assert.rejects(fs.stat(path.join(dest, 'Lab', 'A.mp4')), 'verified file deleted');
+  await assert.rejects(fs.stat(path.join(dest, 'Lab', 'C.mp4')));
+  const before = {a: fx.driveCount('lfa00000001'), c: fx.driveCount('lfc00000003')};
+  files.lfb00000002.mode = 'ok';
+  await engine.retryFailed(id);
+  job = await settled(engine, id);
+  assert.equal(job.status, 'Completed', job.message);
+  assert.deepEqual({a: fx.driveCount('lfa00000001'), c: fx.driveCount('lfc00000003')}, before, 'no second download of deleted files');
+  await assert.rejects(fs.stat(path.join(dest, 'Lab', 'B.mp4')));
+  assert.match(await readLog(root, id), /Lab: MD5 verified; file deleted/);
+});
+
 test('Drive folder: quota on one file never fails the others; Resume finishes it later', async t => {
   const files = {
     folderroot1: {name: 'Shoot', folder: true},
