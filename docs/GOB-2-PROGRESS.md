@@ -12,10 +12,14 @@ Running log for `docs/GOB-2-BUILD-PLAN.md`. If a session is interrupted, continu
 - GitHub login done; `gob-2` pushed, PR "GOB 2.0" open, `GOB_DRIVE_API_KEY` secret present.
 - Release workflow (publish off), run 46667046860: tests on Linux/Windows/Mac, Windows Inno build, smoke test, real Dropbox pause/restart, **1.2.4 → 2.0 upgrade with 1.2.4's own updater: pass**, Defender scan, Intel Mac build + Mac upgrade helper: pass. CI fixes on the way: slower fixture files for fast runners, aria2 download retries, fail-fast Windows test step, Inno Setup installed on the runner, ISCC path fix.
 
+- **2 Dec 2026: GOB 2.0.0 released** (Dropbox-only; Google Drive hidden behind `experimentalDrive`, decision 28). PR #15 merged; publishing run 46853818478 built and tested everything again from `main`, published `gob-v2.0.0` as Latest; `verify-public` passed. Coral icon (decision 27). Apple Silicon zip cross-built on Intel (decision 26).
+- Live check: the real GOB 1.2.4 Windows client updated itself to 2.0.0 from the public feed and the updated app passed its smoke test (run 46857365516, workflow `gob-verify-live.yml`). The release run's own live check had failed because the test script gave 1.2.4's launcher 3 arguments instead of 4 (no request ID) and didn't wait for Inno Setup; fixed on `main`.
+- `gob-update.json` checked against the published assets: version 2.0.0; Windows GOB.exe 120,706,506 bytes, Apple Silicon 126,100,203, Intel 133,358,782; every SHA-256 matches GitHub's asset digest.
+- Landing page live from `gh-pages` (decision 29) on the redesigned page, with 2.0 text, coral icon, screenshots and Drive "in testing"; `docs/index.html` on `main` is the same file.
+
 ## Next
-1. Apple Silicon Mac job: GitHub gave it no runner 6 times on 1 Dec (`macos-latest` x4, `macos-15`, `macos-26`: "not acquired ... capacity constraints"). Everything else passed in runs 46667046860, 46673254046, 46676592888. Sam chose (1 Dec): retry tomorrow, 2 Dec, together with the real Drive check. No cross-build.
-2. Done 2 Dec: real Drive check with the release build, MD5 matched (TEST-REPORT 3; decision 25 - it was 20.5 h, not 24 h, after the last download).
-3. Merge to `main`, run the release workflow with publish on (`gob-v2.0.0`), enable Pages.
+- Google Drive: the Drive lab on branch `drive-lab` (`docs/DRIVE-LAB.md`). Drive stays hidden until it passes Sam's bar and Sam says so.
+- Optional: the native Apple Silicon job keeps trying on each release run; it never blocks a release.
 
 ## Blocked / needs Sam
-- Apple Silicon runner: 7 cancellations on 1-2 Dec; retrying (up to 6 re-runs of run 46832038288).
+- Nothing.
