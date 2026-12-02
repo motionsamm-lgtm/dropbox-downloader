@@ -3,6 +3,8 @@
 // keeps them encrypted with Electron safeStorage; the engine asks for the
 // Cookie header of one URL at a time.
 
+import {createHash} from 'node:crypto';
+
 const GOOGLE = /^(?:.+\.)?(?:google\.com|googleusercontent\.com)$/i;
 // Any one of these means "a Google account is signed in".
 const SIGNED_IN = ['SID', '__Secure-1PSID', '__Secure-3PSID', 'OSID'];
@@ -83,4 +85,15 @@ export function fromFirefoxRows(rows, schema = 17) {
     domain: r.host, hostOnly: !String(r.host).startsWith('.'), name: r.name, value: r.value, path: r.path,
     secure: Boolean(r.isSecure), expirationDate: Number(r.expiry) ? (schema >= 16 ? Number(r.expiry) / 1000 : Number(r.expiry)) : undefined
   })));
+}
+
+// Google's first-party web API auth header (as JDownloader's GoogleHelper and
+// the Drive web client send it): "SAPISIDHASH <ts>_<sha1(ts SAPISID origin)>".
+// Returns '' when no SAPISID cookie is present.
+export function sapisidHash(cookies, origin = 'https://drive.google.com', nowSec = Math.floor(Date.now() / 1000)) {
+  const sapisid = cookies.find(c => c.name === 'SAPISID' && /(?:^|\.)google\.com$/.test(c.domain))?.value
+    || cookies.find(c => c.name === '__Secure-3PAPISID' && /(?:^|\.)google\.com$/.test(c.domain))?.value;
+  if (!sapisid) return '';
+  const hex = createHash('sha1').update(`${nowSec} ${sapisid} ${origin}`).digest('hex');
+  return `SAPISIDHASH ${nowSec}_${hex}`;
 }

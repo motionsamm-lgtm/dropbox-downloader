@@ -165,11 +165,16 @@ Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It print
      - It shows **Quota "even with your Google login"** → idea 1 fails for quota-locked files, and idea 2 goes up the queue.
   2. Next day: a different locked file, to repeat the result.
   3. Then the folder run (needs NEEDS SAM item 3).
+- 2 Dec 2026 ~10:36 UTC, **prototype 2 skeleton ("make a copy")**:
+  - `engine/gcopy.mjs`: `copy(file)` sends a POST to `…/v2internal/files/<id>/copy` (title "GOB lab temp - …", resource key header) and returns the new id. `remove(id)` does a **permanent DELETE, only for ids it created**, so the copy never sits in the Trash.
+  - `gcookies.sapisidHash()` builds the `SAPISIDHASH <ts>_<sha1>` header.
+  - It handles "Drive full" (`storageQuotaExceeded`) and copy rate limits.
+  - Fake-server tests pass. **Not wired into the engine yet**: the real endpoint, key and body shape must first be confirmed from the Drive web client's own request in Sam's signed-in session.
 
 ## Ranked queue (2 Dec, 10:20 UTC)
 1. **Signed-in cookies, real test**: blocked on Sam's sign-in (NEEDS SAM). Then one quota-locked file, small first, within the 24 h rule.
 2. **Cookie freshness**: built (`refresh()`, every 30 min while Drive jobs run). It needs a real signed-in session to verify.
-3. **Automatic "make a copy"** with the signed-in session: only if 1 fails on the real folder.
+3. **Automatic "make a copy"**: skeleton built and fake-tested. Needs one real signed-in observation of the web client's copy request, then wiring as a fallback when Quota shows while signed in. Weak evidence it helps: copies got their own quota (C1224).
 4. **Smarter anonymous behaviour**: better pacing and error detection. Can't beat the per-file quota, so it is a fallback only.
 5. **Firefox import (1c)**: parked. No Firefox on Sam's PC.
 6. **Shortcut + ZIP**: parked (2 GB ZIP cap; reports say it no longer works).
