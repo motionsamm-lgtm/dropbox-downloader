@@ -143,24 +143,27 @@ jobs:
           if-no-files-found: error
 
   mac:
+    # Both Mac zips are built on Intel runners. GitHub rarely gives this repo an
+    # Apple Silicon runner (decision 26), so the Apple Silicon app is
+    # cross-compiled here, like GOB 1.2.4 was.
     needs: prepare
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-26-intel
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - {arch: x64, runner: macos-26-intel, asset: GOB-Mac-Intel.zip}
-          - {arch: arm64, runner: macos-26, asset: GOB-Mac-Apple-Silicon.zip}
+          - {arch: x64, asset: GOB-Mac-Intel.zip}
+          - {arch: arm64, asset: GOB-Mac-Apple-Silicon.zip}
+    env: {ARCH: '${{ matrix.arch }}', ASSET: '${{ matrix.asset }}'}
     steps:
       - uses: actions/checkout@v5
         with: {ref: '${{ needs.prepare.outputs.sha }}'}
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
-      - name: Build aria2 1.37.0 from the verified source (native architecture)
+      - name: Build aria2 1.37.0 from the verified source (arm64 is cross-compiled)
         run: |
           set -euo pipefail
-          test "$(uname -m)" = "$([ ${{ matrix.arch }} = x64 ] && echo x86_64 || echo arm64)"
           work="$(mktemp -d)"
           curl --fail --silent --show-error --location --retry 3 https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.xz -o "$work/aria2.tar.xz"
           printf '%s  %s\n' 60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b "$work/aria2.tar.xz" | shasum -a 256 -c -
@@ -168,32 +171,116 @@ jobs:
           cd "$work/aria2-1.37.0"
           mkdir "$work/no-pkg-config"
           export MACOSX_DEPLOYMENT_TARGET=12.0
-          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
+          host=()
+          if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
+            export CC="clang -arch arm64" CXX="clang++ -arch arm64"
+            host=(--host=aarch64-apple-darwin)
+          fi
+          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure "${host[@]}" --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
             --without-openssl --without-gnutls --without-libnettle --without-libgcrypt --without-libssh2 --without-libcares --without-sqlite3 --without-libxml2 --without-libexpat
           make -j"$(sysctl -n hw.ncpu)"
           otool -L src/aria2c | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; bad=1 } END { exit bad }'
-          dest="$GITHUB_WORKSPACE/app/resources/bin/mac-${{ matrix.arch }}"
+          test "$(lipo -archs src/aria2c)" = "$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          dest="$GITHUB_WORKSPACE/app/resources/bin/mac-$ARCH"
           mkdir -p "$dest"
           cp src/aria2c "$dest/aria2c"
           cp COPYING "$dest/aria2-COPYING.txt"
-          "$dest/aria2c" --version | head -1
-      - name: Tests
+          file "$dest/aria2c"
+      - name: Tests (Intel only; the arm64 aria2c cannot run on this runner)
+        if: matrix.arch == 'x64'
         working-directory: app
-        env: {GOB_ARIA2: '${{ github.workspace }}/app/resources/bin/mac-${{ matrix.arch }}/aria2c'}
+        env: {GOB_ARIA2: '${{ github.workspace }}/app/resources/bin/mac-x64/aria2c'}
         run: npm ci && npm test
       - name: Build, ad-hoc sign and package
         working-directory: app
         env:
           GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
           GOB_REQUIRE_KEY: '1'
-        run: node scripts/build.mjs mac && test -f "dist/${{ matrix.asset }}"
-      - name: GOB 1.2.4's Mac update helper installs this build
-        run: bash .github/scripts/test-mac-upgrade.sh "$PWD/app/dist/${{ matrix.asset }}" "$GOB_VERSION" "${{ matrix.asset }}"
+          GOB_MAC_ARCH: ${{ matrix.arch }}
+        run: |
+          [ "$ARCH" = x64 ] || npm ci
+          node scripts/build.mjs mac && test -f "dist/$ASSET"
+      - name: Architecture, layout, icon and the 1.2.4 updater's codesign check
+        run: |
+          set -euo pipefail
+          zip="$PWD/app/dist/$ASSET"
+          want="$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          work="$(mktemp -d)"
+          # Same unpack and signature check as GOB 1.2.4's install-update.sh.
+          ditto -x -k "$zip" "$work/unpacked"
+          test "$(ls "$work/unpacked")" = "GOB for Mac"
+          test "$(ls "$work/unpacked/GOB for Mac")" = "GOB.app"
+          app="$work/unpacked/GOB for Mac/GOB.app"
+          codesign --verify --strict --deep "$app"
+          file "$app/Contents/MacOS/GOB" "$app/Contents/Resources/bin/aria2c"
+          test "$(lipo -archs "$app/Contents/MacOS/GOB")" = "$want"
+          test "$(lipo -archs "$app/Contents/Resources/bin/aria2c")" = "$want"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$GOB_VERSION"
+          icon="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIconFile' "$app/Contents/Info.plist")"
+          test -s "$app/Contents/Resources/${icon%.icns}.icns"
+          cmp "$app/Contents/Resources/${icon%.icns}.icns" app/resources/icons/GOB.icns
+          test ! -e "$app/Contents/Resources/electron.icns"
+          echo "PASS: $ASSET is $want, layout 'GOB for Mac/GOB.app', signature valid, GOB icon."
+      - name: GOB 1.2.4's Mac update helper installs this build (Intel; the helper opens the app)
+        if: matrix.arch == 'x64'
+        run: bash .github/scripts/test-mac-upgrade.sh "$PWD/app/dist/$ASSET" "$GOB_VERSION" "$ASSET"
       - uses: actions/upload-artifact@v4
         with:
           name: GOB-Mac-${{ matrix.arch }}
           path: app/dist/${{ matrix.asset }}
           if-no-files-found: error
+
+  mac-arm64-native:
+    # Extra check on a real Apple Silicon Mac when GitHub has one free. Never
+    # blocks a release (not in `release.needs`, continue-on-error) and never
+    # uploads: the published Apple Silicon zip is the cross-built one above.
+    needs: prepare
+    runs-on: macos-26
+    continue-on-error: true
+    timeout-minutes: 40
+    env: {ARCH: arm64, ASSET: GOB-Mac-Apple-Silicon.zip}
+    steps:
+      - uses: actions/checkout@v5
+        with: {ref: '${{ needs.prepare.outputs.sha }}'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Build aria2 1.37.0 from the verified source
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          curl --fail --silent --show-error --location --retry 3 https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0.tar.xz -o "$work/aria2.tar.xz"
+          printf '%s  %s\n' 60a420ad7085eb616cb6e2bdf0a7206d68ff3d37fb5a956dc44242eb2f79b66b "$work/aria2.tar.xz" | shasum -a 256 -c -
+          tar -xf "$work/aria2.tar.xz" -C "$work"
+          cd "$work/aria2-1.37.0"
+          mkdir "$work/no-pkg-config"
+          export MACOSX_DEPLOYMENT_TARGET=12.0
+          host=()
+          if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
+            export CC="clang -arch arm64" CXX="clang++ -arch arm64"
+            host=(--host=aarch64-apple-darwin)
+          fi
+          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure "${host[@]}" --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
+            --without-openssl --without-gnutls --without-libnettle --without-libgcrypt --without-libssh2 --without-libcares --without-sqlite3 --without-libxml2 --without-libexpat
+          make -j"$(sysctl -n hw.ncpu)"
+          otool -L src/aria2c | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; bad=1 } END { exit bad }'
+          test "$(lipo -archs src/aria2c)" = "$([ "$ARCH" = x64 ] && echo x86_64 || echo arm64)"
+          dest="$GITHUB_WORKSPACE/app/resources/bin/mac-$ARCH"
+          mkdir -p "$dest"
+          cp src/aria2c "$dest/aria2c"
+          cp COPYING "$dest/aria2-COPYING.txt"
+          file "$dest/aria2c"
+      - name: Tests
+        working-directory: app
+        env: {GOB_ARIA2: '${{ github.workspace }}/app/resources/bin/mac-arm64/aria2c'}
+        run: npm ci && npm test
+      - name: Build, ad-hoc sign and package
+        working-directory: app
+        env:
+          GOB_DRIVE_API_KEY: ${{ secrets.GOB_DRIVE_API_KEY }}
+          GOB_REQUIRE_KEY: '1'
+        run: node scripts/build.mjs mac && test -f "dist/$ASSET"
+      - name: GOB 1.2.4's Mac update helper installs this build
+        run: bash .github/scripts/test-mac-upgrade.sh "$PWD/app/dist/$ASSET" "$GOB_VERSION" "$ASSET"
 
   release:
     needs: [prepare, test, windows, mac]
@@ -204,7 +291,7 @@ jobs:
       - uses: actions/checkout@v5
         with: {ref: '${{ needs.prepare.outputs.sha }}'}
       - uses: actions/download-artifact@v4
-        with: {path: release-files, merge-multiple: true}
+        with: {path: release-files, pattern: 'GOB-*', merge-multiple: true}
       - name: Create the update manifest from the real release bytes
         shell: python
         run: |

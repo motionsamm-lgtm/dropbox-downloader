@@ -26,7 +26,7 @@ win:
       to: bin
   executableName: GOB
 mac:
-  icon: resources/icons/GOB.png
+  icon: resources/icons/GOB.icns
   category: public.app-category.utilities
   identity: null
   hardenedRuntime: false

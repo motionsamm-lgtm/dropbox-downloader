@@ -35,9 +35,12 @@ try {
     execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Compress-Archive -LiteralPath '${portable}' -DestinationPath '${path.join(dist, 'GOB-Windows-Portable.zip')}' -CompressionLevel Optimal`], {stdio: 'inherit'});
     await fs.rename(portable, path.join(dist, 'win-unpacked'));
   } else if (target === 'mac') {
-    const arch = process.arch === 'arm64' ? Arch.arm64 : Arch.x64;
+    // GOB_MAC_ARCH=arm64 cross-builds the Apple Silicon app on an Intel Mac.
+    const macArch = process.env.GOB_MAC_ARCH || process.arch;
+    if (!['arm64', 'x64'].includes(macArch)) throw new Error(`Unknown GOB_MAC_ARCH ${macArch}`);
+    const arch = macArch === 'arm64' ? Arch.arm64 : Arch.x64;
     await build({targets: Platform.MAC.createTarget('dir', arch), projectDir: root, publish: 'never'});
-    const out = path.join(dist, process.arch === 'arm64' ? 'mac-arm64' : 'mac');
+    const out = path.join(dist, macArch === 'arm64' ? 'mac-arm64' : 'mac');
     const app = path.join(out, 'GOB.app');
     // Ad-hoc signature so the app launches on Apple Silicon and passes
     // the 1.2.4 updater's `codesign --verify --strict --deep`.
@@ -46,7 +49,7 @@ try {
     const stage = path.join(dist, 'stage', 'GOB for Mac');
     await fs.mkdir(stage, {recursive: true});
     execFileSync('/usr/bin/ditto', [app, path.join(stage, 'GOB.app')]);
-    const name = process.arch === 'arm64' ? 'GOB-Mac-Apple-Silicon.zip' : 'GOB-Mac-Intel.zip';
+    const name = macArch === 'arm64' ? 'GOB-Mac-Apple-Silicon.zip' : 'GOB-Mac-Intel.zip';
     execFileSync('/usr/bin/ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', stage, path.join(dist, name)]);
   } else throw new Error('Use: node scripts/build.mjs win|mac');
 } finally {

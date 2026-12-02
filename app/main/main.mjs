@@ -28,7 +28,9 @@ const oldDataDir = isWin
   ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'DropboxDownloader')
   : path.join(os.homedir(), 'Library', 'Application Support', 'Dropbox Downloader Mac');
 app.setPath('userData', path.join(dataDir, 'electron'));
-app.setAppUserModelId('GOB.GrabOurBytes');
+// Dev runs (electron.exe) get their own ID so Windows never caches the Electron
+// icon for the real app's taskbar button.
+app.setAppUserModelId(app.isPackaged ? 'GOB.GrabOurBytes' : 'GOB.GrabOurBytes.Dev');
 
 if (!smokeTest && !app.requestSingleInstanceLock()) {
   app.quit();
@@ -121,7 +123,9 @@ function showWindow() {
 }
 
 function createTray() {
-  const image = appIcon().resize({width: 16, height: 16});
+  // tray.png is 16 px; Electron picks tray@2x.png (32 px) on high-DPI screens.
+  const file = resourcePath('icons', 'tray.png');
+  const image = existsSync(file) ? nativeImage.createFromPath(file) : appIcon().resize({width: 16, height: 16});
   tray = new Tray(image.isEmpty() ? nativeImage.createEmpty() : image);
   tray.setToolTip('GOB');
   tray.setContextMenu(Menu.buildFromTemplate([

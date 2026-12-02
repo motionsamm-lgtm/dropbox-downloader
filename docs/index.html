@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GOB — Grab Our Bytes</title>
 <meta name="description" content="Free download manager for Dropbox and Google Drive links. Resumes where it stopped, downloads big folders as real files, and checks every file before it's saved.">
-<link rel="icon" href="GOB.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;700&family=Silkscreen&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +28,7 @@ h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;line-heigh
 .chip{display:inline-block;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--sun);font-size:11px}
 nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:'Bricolage Grotesque';font-weight:800;font-size:22px}
+.logo-icon{width:42px;height:42px;display:block}
 .logo span{width:42px;height:42px;border:2.5px solid var(--ink);border-radius:12px;background:var(--lav);box-shadow:3px 3px 0 var(--ink);display:flex;align-items:center;justify-content:center;font-family:Silkscreen;font-size:11px;font-weight:400}
 .hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:40px 0 80px}
 .hero h1{font-size:clamp(44px,7vw,84px);letter-spacing:-2px}
@@ -69,7 +72,7 @@ footer{padding:40px 0 60px;text-align:center;font-size:14px}
 <body>
 <div class="wrap">
 <nav>
-<a class="logo" href="#"><span>GOB</span>GOB</a>
+<a class="logo" href="#"><img class="logo-icon" src="gob-icon-128.png" alt="" width="42" height="42">GOB</a>
 <a class="btn alt" href="https://github.com/motionsamm-lgtm/dropbox-downloader" style="padding:9px 16px;font-size:14px">GitHub</a>
 </nav>
 <header class="hero">
@@ -151,7 +154,7 @@ footer{padding:40px 0 60px;text-align:center;font-size:14px}
 </section>
 
 <footer>
-<a class="logo" href="#" style="justify-content:center;margin-bottom:14px"><span>GOB</span>GOB</a>
+<a class="logo" href="#" style="justify-content:center;margin-bottom:14px"><img class="logo-icon" src="gob-icon-128.png" alt="" width="42" height="42">GOB</a>
 <div class="px" style="font-size:11px">GRAB OUR BYTES · <a href="https://github.com/motionsamm-lgtm/dropbox-downloader">SOURCE ON GITHUB</a></div>
 </footer>
 <script>
