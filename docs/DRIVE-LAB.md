@@ -1,16 +1,15 @@
 # Drive lab
 
 ## NEEDS SAM
-- **One Google sign-in test (about 2 min, 2 Dec).** In a dev build of the `drive-lab` branch with `GOB_EXPERIMENTAL_DRIVE=1`, go to Settings > About > Google account > **Sign in** and sign in with your own Google account.
-  - Tell me if Google shows "This browser or app may not be secure". I can't type your email or password, so I can't test this step myself.
-  - If Google blocks it, try **Import cookies.txt** instead. Export it from Chrome with a cookies.txt extension: google.com cookies only.
-  - Firefox import isn't possible: Firefox is not installed on this PC.
-
-Goal (Sam, 2 Dec 2026): a public Google Drive folder of 28 files / ~290 GB downloads completely, with at most a one-time sign-in and no manual retries.
-
-Branch: `drive-lab`. Nothing here ships until it passes the bar below. In GOB 2.0, Drive is hidden behind `experimentalDrive` (Settings > About, click the version 7 times, or `GOB_EXPERIMENTAL_DRIVE=1`).
-
-**To continue in a new session:** say "Continue the Drive lab", read this file, and pick up from "Next" at the bottom.
+1. **One Google sign-in (about 2 min).** Run this in PowerShell. It opens a lab copy of GOB with its own data folder, so your running "Free course" job is not touched:
+   ```powershell
+   cd C:\Claude\dropbox-downloaderpp; git switch drive-lab; $env:GOB_DATA_DIR='C:\GOB-drive-lab\data'; $env:GOB_EXPERIMENTAL_DRIVE='1'; npx.cmd electron .
+   ```
+   Then go to Settings > About > Google account > **Sign in** and use your own Google account. Tell me if Google says "This browser or app may not be secure".
+   - If it does, use **Import cookies.txt** instead: export google.com cookies only, with a cookies.txt browser extension.
+   - The sign-in is saved encrypted (safeStorage) in `C:\GOB-drive-lab\data` only. **Sign out** deletes it.
+   - Firefox import isn't possible: Firefox is not installed on this PC.
+2. **Disk space for the full-folder test.** C: has 87 GB free and the folder is about 290 GB. The lab will delete each file right after its MD5 passes, which needs about 70 GB at peak (2 big files at once). If you'd rather keep the files, a drive with 300 GB free is needed.
 
 ## Real Drive download history (UTC): check before every real download
 | File (test folder) | id (short) | Size | Last real download | Next allowed |
