@@ -22,6 +22,8 @@ def tile(bg,dot):
     ImageDraw.Draw(t).rounded_rectangle(box,r,outline=INK,width=22)
     base.alpha_composite(t)
     H=720; W=round(mon.width*H/mon.height); mm=mon.resize((W,H),Image.LANCZOS)
+    ma=np.array(mm).astype(np.int16); mn=np.random.default_rng(11).normal(0,11,(H,W,1)).astype(np.int16)
+    ma[...,:3]=np.clip(ma[...,:3]+mn,0,255); mm=Image.fromarray(ma.astype(np.uint8),'RGBA')
     x=(S-W)//2; y=(S-H)//2+8
     shadow=Image.new('RGBA',(S,S),(0,0,0,0)); ImageDraw.Draw(shadow).ellipse([x+40,y+H-30,x+W-20,y+H+40],fill=(30,26,29,120))
     base.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(18)))
