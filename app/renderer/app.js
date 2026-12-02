@@ -159,14 +159,18 @@ async function confirmRemove(j) {
 }
 
 // ---- downloads screen --------------------------------------------------
+// Google Drive stays hidden until the Drive lab passes (experimentalDrive).
+const driveOn = () => Boolean(state.info?.driveEnabled);
+const sources = () => driveOn() ? 'Dropbox or Google Drive' : 'Dropbox';
+const chipDefault = () => driveOn() ? 'DROPBOX · GOOGLE DRIVE' : 'DROPBOX';
 const els = {};
 function toggle(label, pressed, onclick, id) {
   return h('button', {class: 'toggle', 'aria-pressed': String(pressed), onclick, id}, h('span', {class: 'track'}, h('span', {class: 'knob'})), label);
 }
 
 function renderDownloads() {
-  const detectChip = h('span', {class: 'chip', id: 'detectChip', text: 'DROPBOX · GOOGLE DRIVE'});
-  const input = h('input', {id: 'link', class: 'field', type: 'url', placeholder: 'https://www.dropbox.com/scl/fo/…  or  https://drive.google.com/drive/folders/…', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'linkErr'});
+  const detectChip = h('span', {class: 'chip', id: 'detectChip', text: chipDefault()});
+  const input = h('input', {id: 'link', class: 'field', type: 'url', placeholder: driveOn() ? 'https://www.dropbox.com/scl/fo/…  or  https://drive.google.com/drive/folders/…' : 'https://www.dropbox.com/scl/fo/…', autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'linkErr'});
   input.value = state.link;
   input.addEventListener('input', () => { state.link = input.value; state.err = ''; updateDetect(); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') startDownload(); });
@@ -236,13 +240,13 @@ async function updateDetect() {
   const d = text ? await api.detect(text).catch(() => null) : null;
   if (seq !== detectSeq) return;
   state.detect = d;
-  const label = d && !d.error ? d.label.toUpperCase() : 'DROPBOX · GOOGLE DRIVE';
+  const label = d && !d.error ? d.label.toUpperCase() : chipDefault();
   if (chip.textContent !== label) {
     chip.textContent = label;
     chip.classList.remove('chip-bounce'); void chip.offsetWidth; chip.classList.add('chip-bounce');
   }
   chip.style.background = d && !d.error ? (d.provider === 'dropbox' ? 'var(--db)' : 'var(--gd)') : '';
-  err.textContent = state.err || (text.length > 12 && d?.error ? d.error : '');
+  err.textContent = state.err || ((d?.comingSoon || text.length > 12) && d?.error ? d.error : '');
 }
 
 async function changeSaveFolder() {
@@ -256,9 +260,9 @@ async function changeSaveFolder() {
 async function startDownload(link = state.link) {
   const text = String(link || '').trim();
   const err = $('#linkErr');
-  if (!text) { if (err) err.textContent = 'Paste a Dropbox or Google Drive link first.'; $('#link')?.focus(); return; }
+  if (!text) { if (err) err.textContent = `Paste a ${sources()} link first.`; $('#link')?.focus(); return; }
   const d = await api.detect(text).catch(() => null);
-  if (!d || d.error) { if (err) err.textContent = d?.error || 'That doesn’t look like a Dropbox or Google Drive link.'; return; }
+  if (!d || d.error) { if (err) err.textContent = d?.error || `That doesn’t look like a ${sources()} link.`; return; }
   const btn = $('#startBtn');
   if (btn) btn.disabled = true;
   try {
@@ -400,7 +404,7 @@ function renderQueue() {
   const order = jobs.map(j => els.cards.get(j.id).card);
   order.forEach((card, i) => { if (els.queue.children[i] !== card) els.queue.insertBefore(card, els.queue.children[i] || null); });
   let empty = $('#queueEmpty');
-  if (!jobs.length && !empty) els.queue.append(h('div', {class: 'empty', id: 'queueEmpty'}, h('b', {text: 'Nothing in the queue'}), 'Paste a Dropbox or Google Drive link above, or drop one onto this window.'));
+  if (!jobs.length && !empty) els.queue.append(h('div', {class: 'empty', id: 'queueEmpty'}, h('b', {text: 'Nothing in the queue'}), `Paste a ${sources()} link above, or drop one onto this window.`));
   if (jobs.length && empty) empty.remove();
 }
 
@@ -487,7 +491,7 @@ function renderSettings() {
     h('section', {class: 'set'}, h('h2', {text: 'Transfers'}),
       stepper('Connections per file', 'connections', 1, 16, 'Normal mode. Brutal uses 16. GOB lowers this by itself if a server pushes back.'),
       stepper('Downloads at once', 'parallelJobs', 1, 4),
-      stepper('Files in parallel (folders)', 'folderFiles', 1, 6, 'Brutal adds one more. Google Drive folders always use 2.'),
+      stepper('Files in parallel (folders)', 'folderFiles', 1, 6, driveOn() ? 'Brutal adds one more. Google Drive folders always use 2.' : 'Brutal adds one more.'),
       settingToggle('Brutal speed by default', 'brutalDefault'),
       h('div', {class: 'setrow'}, h('div', {}, h('div', {text: 'Default save folder'}), folderLabel),
         h('button', {class: 'pill small pop', onclick: run(async () => { await changeSaveFolder(); folderLabel.textContent = state.settings.saveFolder; }), text: 'Change'}))),
@@ -498,6 +502,7 @@ function renderSettings() {
       settingToggle('Launch GOB when I log in', 'launchAtStartup'),
       settingToggle('Reduce motion', 'reducedMotion', 'GOB also follows your system’s reduced-motion setting.')),
     h('section', {class: 'set'}, h('h2', {text: 'Updates'}), upd),
+    renderAbout(),
     h('section', {class: 'set'}, h('h2', {text: 'Data'}),
       h('div', {class: 'setrow'}, h('div', {}, h('div', {text: 'Download history and logs'}), h('div', {class: 'hint', text: state.info.dataDir || ''})),
         h('button', {class: 'pill small pop', onclick: run(() => api.openData()), text: 'Open data folder'})),
@@ -505,6 +510,26 @@ function renderSettings() {
       state.info.oldDataExists ? h('div', {class: 'setrow'}, h('div', {text: 'GOB 1.x history (unchanged)'}), h('button', {class: 'pill small pop', onclick: run(() => api.openOldData()), text: 'Open old data folder'})) : null)));
   renderUpdateRow();
   renderPartialRow(partialRow);
+}
+
+// Settings > About. Clicking the version 7 times toggles the hidden
+// "Experimental: Google Drive" switch (stored per machine).
+let versionClicks = 0, versionTimer = null;
+function renderAbout() {
+  const forced = state.info.driveForcedByEnv;
+  const version = h('button', {class: 'linkish', id: 'aboutVersion', style: 'all:unset;cursor:default', text: `GOB ${state.info.version || ''}`, onclick: run(async () => {
+    clearTimeout(versionTimer); versionTimer = setTimeout(() => { versionClicks = 0; }, 3000);
+    if (++versionClicks < 7) return;
+    versionClicks = 0;
+    if (forced) { toast('Google Drive is switched on by GOB_EXPERIMENTAL_DRIVE=1.'); return; }
+    state.settings = await api.setSettings({experimentalDrive: !state.settings.experimentalDrive});
+    state.info = {...state.info, ...(await api.info())};
+    toast(`Experimental: Google Drive ${state.info.driveEnabled ? 'on' : 'off'} on this ${state.info.platform === 'darwin' ? 'Mac' : 'PC'}.`);
+    renderTab();
+  })});
+  return h('section', {class: 'set'}, h('h2', {text: 'About'}),
+    h('div', {class: 'setrow'}, h('div', {}, version, h('div', {class: 'hint', text: 'Grab Our Bytes. Fast, resumable Dropbox downloads.'}))),
+    driveOn() ? h('div', {class: 'setrow'}, h('div', {}, h('div', {text: 'Experimental: Google Drive'}), h('div', {class: 'hint', text: forced ? 'On (GOB_EXPERIMENTAL_DRIVE=1).' : 'On for this computer. Click the version 7 times to switch it off.'}))) : null);
 }
 
 async function renderPartialRow(row) {
@@ -567,12 +592,16 @@ function onJobs(jobs) {
 }
 
 // Live countdown + open folder file lists refresh.
+const kidsSettled = new Set();
 setInterval(async () => {
   if (state.tab !== 'downloads' || !els.cards) return;
   for (const j of state.jobs) {
     if (j.cooldownUntil > Date.now()) updateCard(j);
-    if (state.open.has(j.id) && !j.running) continue;
-    if (state.open.has(j.id) && j.running && !j.children) { await refreshKids(j.id); updateCard(j); }
+    if (!state.open.has(j.id) || j.children) continue;
+    // Refresh while running, and once more after it stops, so a list opened
+    // during listing fills in when the folder finishes.
+    if (j.running) { kidsSettled.delete(j.id); await refreshKids(j.id); updateCard(j); }
+    else if (!kidsSettled.has(j.id)) { kidsSettled.add(j.id); await refreshKids(j.id); updateCard(j); }
   }
 }, 1000);
 
@@ -608,7 +637,7 @@ function setupChrome() {
     const file = [...(e.dataTransfer.files || [])][0];
     if (file && /\.url$/i.test(file.name)) link = await api.urlFromShortcut(file);
     else link = (e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain') || '').split(/\r?\n/).find(l => l && !l.startsWith('#')) || '';
-    if (!link) { toast('Drop a Dropbox or Google Drive link, or a .url shortcut.'); return; }
+    if (!link) { toast(`Drop a ${sources()} link, or a .url shortcut.`); return; }
     state.tab = 'downloads'; renderTab();
     state.link = link.trim(); const input = $('#link'); if (input) input.value = state.link; await updateDetect();
     await startDownload(state.link);

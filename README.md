@@ -2,7 +2,7 @@
 
 <img src="assets/GOB.png" width="96" height="96" alt="GOB blue doodle goblin on matte black">
 
-A free download manager for Dropbox and public Google Drive links, on Windows and macOS. Fast, resumable, and it never asks you to sign in. Website: <https://motionsamm-lgtm.github.io/dropbox-downloader/>
+A free Dropbox downloader for Windows and macOS. Fast, resumable, and it never asks you to sign in. Google Drive support is in testing. Website: <https://motionsamm-lgtm.github.io/dropbox-downloader/>
 
 ## Download GOB
 
@@ -18,11 +18,11 @@ Windows: run **GOB-Setup.exe**; GOB opens when it's done (and appears in Start a
 
 ## Use
 
-Paste (or drag in) a Dropbox or public Google Drive file or folder link, pick a save folder and press **Start download**. GOB detects the provider and whether it's a file or folder. Folders are listed completely first, then downloaded file by file into the original structure — or, with **One ZIP**, into a single verified ZIP.
+Paste (or drag in) a Dropbox file or folder link, pick a save folder and press **Start download**. GOB detects whether it's a file or folder. Folders are listed completely first, then downloaded file by file into the original structure — or, with **One ZIP**, into a single verified ZIP.
 
 - **Pause / Resume** keep progress; closing GOB keeps it too, and downloads continue next time.
 - **Brutal speed** uses more connections; GOB eases off automatically if a server pushes back, then speeds up again.
-- **Google Drive:** links must be shared as "Anyone with the link". If Google rate-limits, Drive downloads wait with a countdown and continue by themselves. Very popular files can hit Google's download quota; GOB marks them "Quota (retry later)".
+- **Google Drive** is hidden in 2.0 while it's being tested (see `docs/DRIVE-LAB.md`). Testers: Settings > About, click the version 7 times, or start GOB with `GOB_EXPERIMENTAL_DRIVE=1`.
 - **Remove** keeps files; **Delete downloaded files** moves only files GOB downloaded to the Recycle Bin / Trash.
 
 ## Updates

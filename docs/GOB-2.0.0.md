@@ -1,12 +1,9 @@
 # GOB 2.0 — a brand-new GOB
 
-GOB 2.0 is rebuilt from the ground up: one app for Windows and Mac, a new retro look, working Google Drive downloads, and faster, steadier transfers.
+GOB 2.0 is rebuilt from the ground up: one Dropbox downloader for Windows and Mac, with a new retro look and faster, steadier transfers.
 
 ## What's new
 
-- **Google Drive works now — no sign-in.** Paste a public Drive file or folder link ("Anyone with the link") and GOB downloads it the same way your browser does. Every file is checked against Google's own MD5 fingerprint.
-- **If Google slows things down, GOB waits instead of failing.** When Google rate-limits, Drive downloads pause on their own and show a countdown ("Google is rate-limiting. Retrying in 4:32"), then carry on from where they stopped. Dropbox downloads keep going meanwhile.
-- **Popular Drive files:** if Google says a file was downloaded too many times today, that one file is marked "Quota (retry later)" and the rest of the folder keeps going.
 - **Faster folders.** Dropbox folders download 3 files at a time (4 with Brutal speed), sharing the connections fairly. One slow file no longer slows down the whole folder.
 - **Several downloads at once** (2 by default, up to 4 in Settings).
 - **No more "stuck at 99%".** GOB drops connections that slow to a trickle and reopens them automatically.
@@ -23,6 +20,6 @@ GOB 2.0 is rebuilt from the ground up: one app for Windows and Mac, a new retro 
 
 ## Good to know
 
-- GOB never asks for a Google or Dropbox account. Links must be shared publicly.
-- Google Drive may limit very popular files or very heavy use from one connection. GOB handles this by waiting; there is nothing you need to do.
+- GOB never asks for a Dropbox account. Links must be shared publicly ("anyone with the link").
+- Google Drive support is in testing and is not part of 2.0.
 - GOB 1.x history is not converted; it stays in its old folder untouched.

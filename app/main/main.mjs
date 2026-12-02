@@ -51,7 +51,10 @@ function driveKey() {
 const defaults = {
   theme: 'pink', connections: 8, parallelJobs: 2, folderFiles: 3, brutalDefault: false,
   saveFolder: '', notifyFinish: true, notifyFail: true, keepAwake: true, launchAtStartup: false,
-  oldDataNoteSeen: false, reducedMotion: false
+  oldDataNoteSeen: false, reducedMotion: false,
+  // Google Drive is hidden until the Drive lab passes (docs/DRIVE-LAB.md).
+  // Sam's hidden toggle: Settings > About, click the version 7 times.
+  experimentalDrive: false
 };
 let settings = {...defaults};
 const settingsFile = path.join(dataDir, 'settings.json');
@@ -62,10 +65,19 @@ const validators = {
   folderFiles: v => Number.isInteger(v) && v >= 1 && v <= 6,
   brutalDefault: v => typeof v === 'boolean', notifyFinish: v => typeof v === 'boolean', notifyFail: v => typeof v === 'boolean',
   keepAwake: v => typeof v === 'boolean', launchAtStartup: v => typeof v === 'boolean', oldDataNoteSeen: v => typeof v === 'boolean',
-  reducedMotion: v => typeof v === 'boolean',
+  reducedMotion: v => typeof v === 'boolean', experimentalDrive: v => typeof v === 'boolean',
   saveFolder: v => typeof v === 'string' && v.length < 1024 && (v === '' || path.isAbsolute(v))
 };
 async function saveSettings() { await writeJsonAtomic(settingsFile, settings); }
+const DRIVE_SOON = 'Google Drive support is coming soon.';
+const driveEnabled = () => process.env.GOB_EXPERIMENTAL_DRIVE === '1' || settings.experimentalDrive === true;
+const isDrive = d => d?.provider === 'google-drive';
+// With the flag off, Drive links are recognised only to say "coming soon".
+const detectAllowed = text => {
+  const d = detectLink(text);
+  return isDrive(d) && !driveEnabled() ? {...d, error: DRIVE_SOON, comingSoon: true} : d;
+};
+const assertDriveAllowed = j => { if (j?.provider === 'google-drive' && !driveEnabled()) throw new DownloadError(DRIVE_SOON); };
 
 // ---- state -------------------------------------------------------------
 let win = null, tray = null, engine = null, aria = null, quitting = false, blocker = null;
@@ -236,7 +248,7 @@ const job = id => {
 function registerIpc() {
   handle('app:info', async () => ({
     version: app.getVersion(), platform: process.platform, dataDir,
-    oldData: !settings.oldDataNoteSeen && Boolean(await fileInfo(oldDataDir)), driveReady: Boolean(driveKey()),
+    oldData: !settings.oldDataNoteSeen && Boolean(await fileInfo(oldDataDir)), driveReady: Boolean(driveKey()), driveEnabled: driveEnabled(), driveForcedByEnv: process.env.GOB_EXPERIMENTAL_DRIVE === '1',
     aria: Boolean(await fileInfo(ariaBinary)), online: net.isOnline()
   }));
   handle('settings:get', async () => settings);
@@ -249,13 +261,15 @@ function registerIpc() {
     if ('launchAtStartup' in patch) app.setLoginItemSettings({openAtLogin: settings.launchAtStartup});
     if ('theme' in patch && win) win.setBackgroundColor(settings.theme === 'coral' ? '#FF5A4E' : settings.theme === 'matte' ? '#2A2629' : '#FF8AD8');
     await saveSettings();
-    if ('parallelJobs' in patch) engine.pump();
+    if ('parallelJobs' in patch || 'experimentalDrive' in patch) engine.pump();
     onEngineEvent({type: 'jobs', jobs: engine.snapshot()});
     return settings;
   });
   handle('jobs:list', async () => engine.snapshot());
   handle('jobs:start', async input => {
-    if (!input || !str(input.link) || !str(input.destination, 1024)) throw new DownloadError('Paste a Dropbox or Google Drive link first.');
+    if (!input || !str(input.link) || !str(input.destination, 1024)) throw new DownloadError(driveEnabled() ? 'Paste a Dropbox or Google Drive link first.' : 'Paste a Dropbox link first.');
+    const detected = detectAllowed(input.link);
+    if (detected?.comingSoon) throw new DownloadError(DRIVE_SOON);
     const clean = {
       link: input.link, destination: input.destination, name: str(input.name, 300) ? input.name : '',
       brutal: input.brutal === true, folderOutput: input.folderOutput === 'zip' ? 'zip' : 'folder', subfolder: input.subfolder === true,
@@ -266,14 +280,15 @@ function registerIpc() {
     return engine.start(clean);
   });
   handle('jobs:pause', async id => { job(id); await engine.pause(id); });
-  handle('jobs:resume', async id => { job(id); await engine.resume(id); });
-  handle('jobs:retry', async id => { job(id); await engine.retryFailed(id); });
+  handle('jobs:resume', async id => { assertDriveAllowed(job(id)); await engine.resume(id); });
+  handle('jobs:retry', async id => { assertDriveAllowed(job(id)); await engine.retryFailed(id); });
   handle('jobs:pauseAll', async () => engine.pauseAll());
   handle('jobs:resumeAll', async () => engine.resumeAll());
   handle('jobs:details', async id => { job(id); return engine.details(id); });
   handle('jobs:remove', async (id, deleteFiles) => { job(id); await engine.remove(id, {deleteFiles: deleteFiles === true}); });
   handle('jobs:again', async id => {
     const j = job(id);
+    assertDriveAllowed(j);
     const parsed = path.parse(j.name);
     let name = j.name;
     for (let n = 2; await fileInfo(path.join(j.destination, name)) || (j.kind === 'folder' && j.folderOutput === 'zip' && await fileInfo(path.join(j.destination, `${path.parse(name).name} (GOB files)`))); n++) {
@@ -306,11 +321,11 @@ function registerIpc() {
     const result = await dialog.showOpenDialog(win, {title: 'Choose where GOB saves downloads', properties: ['openDirectory', 'createDirectory'], defaultPath: str(current, 1024) && current ? current : app.getPath('downloads')});
     return result.canceled ? '' : result.filePaths[0];
   });
-  handle('link:detect', async text => str(text) ? detectLink(text) : null);
+  handle('link:detect', async text => str(text) ? detectAllowed(text) : null);
   handle('clipboard:link', async () => {
     const text = clipboard.readText().trim();
     if (!str(text) || /\s/.test(text)) return '';
-    const d = detectLink(text);
+    const d = detectAllowed(text);
     return d && !d.error ? text : '';
   });
   handle('drop:urlfile', async file => {
@@ -360,7 +375,9 @@ app.whenReady().then(async () => {
   aria = new Aria2({binary: ariaBinary});
   engine = new Engine({
     dataDir, aria, emit: onEngineEvent, trash: file => shell.trashItem(file), settings: () => settings,
-    driveApiKey: driveKey(), version: `GOB ${app.getVersion()}`, online: () => net.isOnline()
+    driveApiKey: driveKey(), version: `GOB ${app.getVersion()}`, online: () => net.isOnline(),
+    // Queued Drive jobs wait while Google Drive is switched off.
+    canRun: j => j.provider !== 'google-drive' || driveEnabled()
   });
   registerIpc();
   await engine.load();

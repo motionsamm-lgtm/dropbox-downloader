@@ -81,8 +81,8 @@ export async function findLegacyPartial(job, sample) {
 export class Engine {
   constructor({dataDir, aria, emit = () => {}, trash, settings = () => ({}), request = fetch, sleep = delay,
     driveApiKey = '', providers = {}, publish = defaultPublish, probe = defaultProbe, version = 'GOB 2.0.0',
-    online = () => true, gate = new ProviderGate(), now = Date.now}) {
-    Object.assign(this, {dataDir, aria, emit, trash, settings, request, sleep, driveApiKey, publish, probe, version, online, gate, now});
+    online = () => true, gate = new ProviderGate(), now = Date.now, canRun = () => true}) {
+    Object.assign(this, {dataDir, aria, emit, trash, settings, request, sleep, driveApiKey, publish, probe, version, online, gate, now, canRun});
     this.providers = {
       dropbox: {parse: parseDropboxLink, allow: allowedDropboxRedirect, list: listDropboxFolder, ...providers.dropbox},
       drive: {apiBase: DRIVE_API, usercontent: USERCONTENT, allow: allowedDriveRedirect, folderPage: undefined, ...providers.drive}
@@ -237,7 +237,7 @@ export class Engine {
   pump() {
     if (this.stopping) return;
     const {parallelJobs} = this.conf();
-    const queued = [...this.jobs.values()].filter(j => j.status === 'Queued' && !this.running.has(j.id) && !this.held.has(j.id))
+    const queued = [...this.jobs.values()].filter(j => j.status === 'Queued' && !this.running.has(j.id) && !this.held.has(j.id) && this.canRun(j))
       .sort((a, b) => a.created.localeCompare(b.created));
     for (const job of queued) {
       if (this.running.size >= parallelJobs) break;

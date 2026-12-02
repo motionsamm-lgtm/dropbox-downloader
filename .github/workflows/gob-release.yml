@@ -171,12 +171,12 @@ jobs:
           cd "$work/aria2-1.37.0"
           mkdir "$work/no-pkg-config"
           export MACOSX_DEPLOYMENT_TARGET=12.0
-          host=()
+          host=""
           if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
             export CC="clang -arch arm64" CXX="clang++ -arch arm64"
-            host=(--host=aarch64-apple-darwin)
+            host="--host=aarch64-apple-darwin"
           fi
-          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure "${host[@]}" --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
+          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure $host --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
             --without-openssl --without-gnutls --without-libnettle --without-libgcrypt --without-libssh2 --without-libcares --without-sqlite3 --without-libxml2 --without-libexpat
           make -j"$(sysctl -n hw.ncpu)"
           otool -L src/aria2c | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; bad=1 } END { exit bad }'
@@ -254,12 +254,12 @@ jobs:
           cd "$work/aria2-1.37.0"
           mkdir "$work/no-pkg-config"
           export MACOSX_DEPLOYMENT_TARGET=12.0
-          host=()
+          host=""
           if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != arm64 ]; then
             export CC="clang -arch arm64" CXX="clang++ -arch arm64"
-            host=(--host=aarch64-apple-darwin)
+            host="--host=aarch64-apple-darwin"
           fi
-          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure "${host[@]}" --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
+          PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$work/no-pkg-config" ./configure $host --with-appletls --disable-bittorrent --disable-metalink --disable-nls \
             --without-openssl --without-gnutls --without-libnettle --without-libgcrypt --without-libssh2 --without-libcares --without-sqlite3 --without-libxml2 --without-libexpat
           make -j"$(sysctl -n hw.ncpu)"
           otool -L src/aria2c | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; bad=1 } END { exit bad }'
