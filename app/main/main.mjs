@@ -1,7 +1,7 @@
 // GOB 2.0 Electron main process: frameless retro window, tray, single
 // instance, narrow validated IPC, sleep/network handling, notifications,
 // taskbar progress, keep-awake and the GitHub updater.
-import {app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, powerSaveBlocker, shell, Tray} from 'electron';
+import {app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, powerSaveBlocker, safeStorage, session, shell, Tray} from 'electron';
 import {spawn} from 'node:child_process';
 import * as fs from 'node:fs/promises';
 import {existsSync, readFileSync} from 'node:fs';
@@ -12,6 +12,7 @@ import {detectLink, Engine} from './engine/downloader.mjs';
 import {readJson, writeJsonAtomic} from './engine/store.mjs';
 import {DownloadError, fileInfo} from './engine/util.mjs';
 import {checkUpdate, downloadUpdate, platformKey} from './updates.mjs';
+import {createGoogleSession} from './google-session.mjs';
 
 const here = import.meta.dirname;
 const appRoot = path.join(here, '..');
@@ -81,6 +82,7 @@ const assertDriveAllowed = j => { if (j?.provider === 'google-drive' && !driveEn
 
 // ---- state -------------------------------------------------------------
 let win = null, tray = null, engine = null, aria = null, quitting = false, blocker = null;
+let google;
 let update = {available: false, version: '', checking: false, message: '', progress: 0};
 let pendingUpdate = null;
 let lastJobs = [];
@@ -321,6 +323,19 @@ function registerIpc() {
     const result = await dialog.showOpenDialog(win, {title: 'Choose where GOB saves downloads', properties: ['openDirectory', 'createDirectory'], defaultPath: str(current, 1024) && current ? current : app.getPath('downloads')});
     return result.canceled ? '' : result.filePaths[0];
   });
+  // Drive lab: "Use my Google login" (only while Google Drive is switched on).
+  const needDrive = () => { if (!driveEnabled()) throw new DownloadError(DRIVE_SOON); };
+  handle('google:status', async () => google.status());
+  handle('google:signIn', async () => { needDrive(); return google.signIn(win); });
+  handle('google:signOut', async () => google.signOut());
+  handle('google:importCookies', async () => {
+    needDrive();
+    const pick = await dialog.showOpenDialog(win, {title: 'Import Google cookies (cookies.txt)', properties: ['openFile'], filters: [{name: 'cookies.txt', extensions: ['txt']}]});
+    if (pick.canceled || !pick.filePaths[0]) return google.status();
+    const info = await fs.stat(pick.filePaths[0]);
+    if (info.size > 2 * 1024 * 1024) throw new DownloadError('That file is too big to be a cookies.txt file.');
+    return google.importCookiesTxt(await fs.readFile(pick.filePaths[0], 'utf8'));
+  });
   handle('link:detect', async text => str(text) ? detectAllowed(text) : null);
   handle('clipboard:link', async () => {
     const text = clipboard.readText().trim();
@@ -373,11 +388,15 @@ app.whenReady().then(async () => {
   settings = {...defaults, ...(await readJson(settingsFile, {}))};
   if (!settings.saveFolder) settings.saveFolder = app.getPath('downloads');
   aria = new Aria2({binary: ariaBinary});
+  google = createGoogleSession({file: path.join(dataDir, 'google-session.bin'), safeStorage, session, BrowserWindow});
+  await google.load();
   engine = new Engine({
     dataDir, aria, emit: onEngineEvent, trash: file => shell.trashItem(file), settings: () => settings,
     driveApiKey: driveKey(), version: `GOB ${app.getVersion()}`, online: () => net.isOnline(),
     // Queued Drive jobs wait while Google Drive is switched off.
-    canRun: j => j.provider !== 'google-drive' || driveEnabled()
+    canRun: j => j.provider !== 'google-drive' || driveEnabled(),
+    // Drive lab: the user's own Google cookies, only while Drive is on.
+    driveCookies: url => driveEnabled() ? google.cookiesFor(url) : ''
   });
   registerIpc();
   await engine.load();
@@ -404,4 +423,12 @@ app.whenReady().then(async () => {
   engine.pump();
   setTimeout(() => runUpdateCheck(false), 8000);
   setInterval(() => runUpdateCheck(false), 3600000).unref();
+  // Drive lab: keep the user's Google login fresh while Drive jobs run.
+  let googleRefreshed = 0;
+  setInterval(async () => {
+    if (!driveEnabled() || !google.status().signedIn || Date.now() - googleRefreshed < 30 * 60000) return;
+    if (![...engine.jobs.values()].some(j => j.provider === 'google-drive' && engine.running.has(j.id))) return;
+    googleRefreshed = Date.now();
+    await google.refresh().catch(() => {});
+  }, 60000).unref();
 });

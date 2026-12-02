@@ -678,7 +678,13 @@ export class Engine {
       }
       if (error?.kind === 'quota') {
         await ctx.log(`Result: ${error.message}`);
-        await this.status(job, 'Quota', 'Quota (retry later). Google limits how often popular files can be downloaded.');
+        // Drive lab: say whether the user's Google login was used, so a stale
+        // sign-in is easy to spot ("Sign in again" in Settings).
+        const signed = job.provider === 'google-drive' && Boolean(this.driveCookies(USERCONTENT));
+        await ctx.log(`Google sign-in used: ${signed ? 'yes' : 'no'}.`);
+        await this.status(job, 'Quota', signed
+          ? 'Quota (retry later). Google refused this file even with your Google login. If this keeps happening, sign in again in Settings.'
+          : 'Quota (retry later). Google limits how often popular files can be downloaded.');
         if (ctx.topLevel) this.notify('fail', 'Google Drive quota', job.name);
         return;
       }

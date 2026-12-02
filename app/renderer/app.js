@@ -529,7 +529,24 @@ function renderAbout() {
   })});
   return h('section', {class: 'set'}, h('h2', {text: 'About'}),
     h('div', {class: 'setrow'}, h('div', {}, version, h('div', {class: 'hint', text: 'Grab Our Bytes. Fast, resumable Dropbox downloads.'}))),
-    driveOn() ? h('div', {class: 'setrow'}, h('div', {}, h('div', {text: 'Experimental: Google Drive'}), h('div', {class: 'hint', text: forced ? 'On (GOB_EXPERIMENTAL_DRIVE=1).' : 'On for this computer. Click the version 7 times to switch it off.'}))) : null);
+    driveOn() ? h('div', {class: 'setrow'}, h('div', {}, h('div', {text: 'Experimental: Google Drive'}), h('div', {class: 'hint', text: forced ? 'On (GOB_EXPERIMENTAL_DRIVE=1).' : 'On for this computer. Click the version 7 times to switch it off.'}))) : null,
+    driveOn() ? googleRow() : null);
+}
+
+// Drive lab: "Use my Google login" so busy Drive files download as you.
+function googleRow() {
+  const row = h('div', {class: 'setrow', id: 'googleRow'});
+  const paint = s => row.replaceChildren(
+    h('div', {}, h('div', {text: 'Google account'}), h('div', {class: 'hint', text: s?.signedIn
+      ? `Signed in${s.source === 'cookies.txt' ? ' (from cookies.txt)' : ''}. Busy Drive files download as you. Stored encrypted on this computer only.`
+      : 'Optional. Sign in so files Google calls “too busy” can still download.'})),
+    h('div', {class: 'row'}, ...(s?.signedIn
+      ? [h('button', {class: 'pill small pop', onclick: run(async () => { paint(await api.googleSignOut()); toast('Signed out of Google. GOB deleted the saved sign-in.'); }), text: 'Sign out'})]
+      : [h('button', {class: 'pill small accent pop', onclick: run(async () => { const r = await api.googleSignIn(); paint(r); if (r.signedIn) toast('Signed in to Google.'); }), text: 'Sign in'}),
+         h('button', {class: 'pill small pop', onclick: run(async () => { const r = await api.googleImport(); paint(r); if (r.signedIn) toast('Google sign-in imported.'); }), text: 'Import cookies.txt'})])));
+  paint(null);
+  api.googleStatus().then(paint).catch(() => {});
+  return row;
 }
 
 async function renderPartialRow(row) {

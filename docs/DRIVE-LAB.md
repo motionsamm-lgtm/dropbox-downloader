@@ -1,10 +1,24 @@
 # Drive lab
 
+## NEEDS SAM
+- **One Google sign-in test (about 2 min, 2 Dec).** In a dev build of the `drive-lab` branch with `GOB_EXPERIMENTAL_DRIVE=1`, go to Settings > About > Google account > **Sign in** and sign in with your own Google account.
+  - Tell me if Google shows "This browser or app may not be secure". I can't type your email or password, so I can't test this step myself.
+  - If Google blocks it, try **Import cookies.txt** instead. Export it from Chrome with a cookies.txt extension: google.com cookies only.
+  - Firefox import isn't possible: Firefox is not installed on this PC.
+
 Goal (Sam, 2 Dec 2026): a public Google Drive folder of 28 files / ~290 GB downloads completely, with at most a one-time sign-in and no manual retries.
 
 Branch: `drive-lab`. Nothing here ships until it passes the bar below. In GOB 2.0, Drive is hidden behind `experimentalDrive` (Settings > About, click the version 7 times, or `GOB_EXPERIMENTAL_DRIVE=1`).
 
 **To continue in a new session:** say "Continue the Drive lab", read this file, and pick up from "Next" at the bottom.
+
+## Real Drive download history (UTC): check before every real download
+| File (test folder) | id (short) | Size | Last real download | Next allowed |
+|---|---|---|---|---|
+| Copy of C1224.MP4 | 1yL-…cQL | 2.24 GiB | 2 Dec 08:06 | 3 Dec 08:06 |
+| C1461 | 1_wx…2bP | 5.0 GB | 1 Dec ~13:57 (latest of 11:39-13:57) | 2 Dec 13:57 |
+| other copies (3-39 GB) | - | - | 1 Dec ≤13:57 | 2 Dec 13:57 |
+| Real downloads today (2 Dec) | | | 2.24 GiB of 50 GB | |
 
 ## Bar to ship (Sam)
 - The real folder completes end-to-end in **two separate tries on different days**.
@@ -93,6 +107,48 @@ Branch: `drive-lab`. Nothing here ships until it passes the bar below. In GOB 2.
 
 ## Log
 - 2 Dec 2026: research above. Drive hidden in 2.0 (decision 28). The real test folder's files were last downloaded on 1-2 Dec (C1224: 2 Dec 08:06 UTC, so no real download of it before 3 Dec 08:06 UTC).
+- 2 Dec 2026 10:11 UTC: research batch 2 (source code of JDownloader, gdown, rclone and yt-dlp). See above. Key point: the signed-in tools use **the same download URLs plus the user's google.com cookies**. JDownloader tracks anonymous and account quota separately.
+- 2 Dec 2026 ~10:15 UTC, **prototype 1 (engine + app), fixture-tested**:
+  - `engine/gcookies.mjs`: per-URL cookie matching (host, path, secure, expiry; Google domains only), cookies.txt and Firefox row parsing.
+  - The engine takes `driveCookies(url)`, used only for the usercontent route. The probe, the plain-request check and aria2 (RPC header, no session or log file) all send it.
+  - `main/google-session.mjs` and its IPC (`google:status/signIn/signOut/importCookies`):
+    - the sign-in window uses an **in-memory** partition (`gob-google-signin`, no `persist:`), with Google pages only and new windows denied;
+    - once drive.google.com loads with SID/OSID cookies, the cookies are saved **only** as a safeStorage blob (`google-session.bin`) and the partition is cleared;
+    - Sign out deletes the blob and clears the partition.
+  - Settings > About > "Google account" row: Sign in / Import cookies.txt / Sign out. Only shown while Drive is on, and the cookies are only used while Drive is on.
+  - Fixture mode `signedin` (quota page unless the request carries the cookie). Tests:
+    - signed out gives Quota;
+    - signed in completes with MD5, and **every** request (probe and aria2) carried the cookie;
+    - the cookie is never in the log or in any file in the data folder;
+    - the store keeps only an encrypted blob, survives a restart, and Sign out deletes it;
+    - it refuses to store without safeStorage or without a signed-in cookie.
+  - Real check (no credentials typed): Google's sign-in page loads in the in-memory Electron window with the default UA (`…Chrome/x Electron/45.3.2…`) at `accounts.google.com/v3/signin/identifier`, with no "not secure" message at the email step. The password step needs Sam (NEEDS SAM).
+- 2 Dec 2026 ~10:25 UTC, **cookie freshness (queue item 2)**:
+  - Research: Google sets a new `__Secure-1PSIDTS` about every 600 s (via `RotateCookies`). One report says a frozen value still worked for 32+ h. SID and `__Secure-1PSID` last a long time. This is unofficial: <https://github-users.yhajoa.workers.dev/teng-lin/notebooklm-py/blob/main/docs/auth-cookie-lifecycle.md>
+  - Built `google.refresh()`. While a Drive job runs, at most every 30 min:
+    - put the saved cookies into the in-memory session;
+    - load drive.google.com once in a hidden window;
+    - if it is still signed in, save the rotated set (safeStorage);
+    - clear the session.
+  - Quota while signed in now says "Google refused this file even with your Google login … sign in again", and the log records `Google sign-in used: yes/no` (never the cookie). Test added.
+  - Other sources (fast.io, helpdeskgeek) say the limit is per file and cookies "may not" clear it. Only the real test will tell.
+- 2 Dec 2026 ~10:35 UTC, **"make a copy" research (idea 2)**:
+  - JDownloader's signed-in web calls use `clients6.google.com/drive/v2internal/files/<id>` with `Authorization: SAPISIDHASH …`, `X-Goog-Authuser: 0` and `X-Origin: https://drive.google.com`. It scrapes a web key from the Drive page.
+  - There is **no copy/delete/emptyTrash call** in any source I read. The copy request shape (`POST …/v2internal/files/<id>/copy`) is a guess for now and needs reading the Drive web client's own traffic with Sam's sign-in.
+  - Parked until prototype 1's real test says whether it's needed.
+- 2 Dec 2026 ~10:35 UTC: full suite **59/59 pass**, plus the 3 Drive lab engine tests and the cookie and session tests.
+
+## Ranked queue (2 Dec, 10:15 UTC)
+1. **Signed-in cookies, real test**: blocked on Sam's sign-in (NEEDS SAM). Then one quota-locked file, small first, within the 24 h rule.
+2. **Cookie freshness**: built (`refresh()`, every 30 min while Drive jobs run). It needs a real signed-in session to verify.
+3. **Automatic "make a copy"** with the signed-in session: only if 1 fails on the real folder.
+4. **Smarter anonymous behaviour**: better pacing and error detection. Can't beat the per-file quota, so it is a fallback only.
+5. **Firefox import (1c)**: parked. No Firefox on Sam's PC.
+6. **Shortcut + ZIP**: parked (2 GB ZIP cap; reports say it no longer works).
+
+## Current best approach
+Signed-in cookies (prototype 1), sent with every Drive request including aria2's. Fixture tests pass. A real test needs Sam's sign-in.
 
 ## Next
-- Create the `drive-lab` branch, read JDownloader's `GoogleDrive.java`, build prototype 1a behind the experimental flag, and add fixture modes for "quota anonymous / OK with cookie".
+- Prototype 2 design, so it is ready if 1 fails: "make a copy" with the signed-in session (Drive web `files.copy` through `clients6.google.com/drive/v2internal` with SAPISIDHASH, as JDownloader's web API calls do). Research the exact request first.
+- When Sam has signed in: one real download of the smallest quota-locked test file. Check `date -u` against the last-download table first.

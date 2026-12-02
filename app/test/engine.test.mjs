@@ -224,6 +224,18 @@ test('Drive lab: signed out, a signed-in-only file shows Quota', async t => {
   assert.equal(job.status, 'Quota');
 });
 
+test('Drive lab: a stale Google login still shows Quota, and says to sign in again', async t => {
+  const files = {signedfile3: {name: 'locked3.mp4', size: 1200000, mode: 'signedin'}};
+  const {engine, dest, root} = await setup(t, {files, driveCookies: () => 'SID=expired-value'});
+  const id = await start(engine, dest, driveFile('signedfile3'));
+  const job = await settled(engine, id);
+  assert.equal(job.status, 'Quota');
+  assert.match(job.message, /even with your Google login/);
+  const log = await readLog(root, id);
+  assert.match(log, /Google sign-in used: yes/);
+  assert.doesNotMatch(log, /expired-value/);
+});
+
 test('Drive lab: with the user’s Google cookies every request (probe and aria2) is signed in, and the cookie never reaches the log', async t => {
   const files = {signedfile2: {name: 'locked2.mp4', size: 2500000, mode: 'signedin'}};
   const asked = [];
