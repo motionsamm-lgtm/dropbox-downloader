@@ -155,6 +155,16 @@ Run the guard first: `node lab/drive-guard.mjs check <fileId> <bytes>`. It print
   - After a folder file's Google MD5 matches, the file is deleted and the child is marked `labRemoved`. Resume and Retry skip it.
   - Fixture test: 3 files, 1 hits quota, then Retry. The deleted files were **not** requested again, and the folder completes.
   - The full folder then needs only ~70 GB peak on C:, which removes NEEDS SAM item 2 (unless Sam wants to keep the files).
+- 2 Dec 2026 ~10:33 UTC, **evidence from TEST-REPORT 3**:
+  - `Copy of C1224.MP4` (a "Copy of" file, presumably made by Sam) downloaded fine anonymously on 1 Dec (this PC) and 2 Dec (CI runner, different IP).
+  - On 1 Dec, 5 of 6 original files in the folder showed Quota.
+  - This is a first, weak hint that **a fresh copy has its own fresh quota** (idea 2). Not proof: it may simply be less popular.
+- **Real-test protocol, once Sam has signed in** (each step checked with `drive-guard` first):
+  1. Pick the smallest original file that is currently quota-locked (eligible after 2 Dec 13:57 UTC). Run it with the lab runner, signed in.
+     - It **completes with MD5** → signed-in cookies beat the per-file quota for that file (evidence for idea 1).
+     - It shows **Quota "even with your Google login"** → idea 1 fails for quota-locked files, and idea 2 goes up the queue.
+  2. Next day: a different locked file, to repeat the result.
+  3. Then the folder run (needs NEEDS SAM item 3).
 
 ## Ranked queue (2 Dec, 10:20 UTC)
 1. **Signed-in cookies, real test**: blocked on Sam's sign-in (NEEDS SAM). Then one quota-locked file, small first, within the 24 h rule.
