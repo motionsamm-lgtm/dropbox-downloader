@@ -4,22 +4,25 @@ src=Image.open('monitor-source.png').convert('RGBA')
 a=src.getchannel('A').point(lambda v:255 if v>20 else 0)
 mon=src.crop(a.getbbox())
 def tile(bg,dot):
+    import numpy as np
     base=Image.new('RGBA',(S,S),(0,0,0,0))
-    m=44; r=210
-    # hard offset shadow (brand style)
-    sh=Image.new('RGBA',(S,S),(0,0,0,0)); ImageDraw.Draw(sh).rounded_rectangle([m+22,m+22,S-m+6,S-m+6],r,fill=INK)
+    m=40; r=210; box=[m,m,S-m,S-m]
     t=Image.new('RGBA',(S,S),(0,0,0,0)); d=ImageDraw.Draw(t)
-    d.rounded_rectangle([m,m,S-m-16,S-m-16],r,fill=bg)
-    mask=Image.new('L',(S,S),0); ImageDraw.Draw(mask).rounded_rectangle([m,m,S-m-16,S-m-16],r,fill=255)
+    d.rounded_rectangle(box,r,fill=bg)
+    mask=Image.new('L',(S,S),0); ImageDraw.Draw(mask).rounded_rectangle(box,r,fill=255)
     dots=Image.new('RGBA',(S,S),(0,0,0,0)); dd=ImageDraw.Draw(dots)
     for x in range(0,S,48):
         for y in range(0,S,48): dd.rectangle([x+20,y+20,x+31,y+31],fill=dot)
     t.alpha_composite(Image.composite(dots,Image.new('RGBA',(S,S),(0,0,0,0)),mask))
-    ImageDraw.Draw(t).rounded_rectangle([m,m,S-m-16,S-m-16],r,outline=INK,width=22)
-    base.alpha_composite(sh); base.alpha_composite(t)
-    # monitor
-    H=700; W=round(mon.width*H/mon.height); mm=mon.resize((W,H),Image.LANCZOS)
-    x=(S-16-W)//2; y=(S-16-H)//2+10
+    # film grain on the background only
+    rng=np.random.default_rng(7); arr=np.array(t).astype(np.int16)
+    n=rng.normal(0,13,(S,S,1)).astype(np.int16)
+    arr[...,:3]=np.clip(arr[...,:3]+n,0,255); t=Image.fromarray(arr.astype(np.uint8),'RGBA')
+    t.putalpha(mask)
+    ImageDraw.Draw(t).rounded_rectangle(box,r,outline=INK,width=22)
+    base.alpha_composite(t)
+    H=720; W=round(mon.width*H/mon.height); mm=mon.resize((W,H),Image.LANCZOS)
+    x=(S-W)//2; y=(S-H)//2+8
     shadow=Image.new('RGBA',(S,S),(0,0,0,0)); ImageDraw.Draw(shadow).ellipse([x+40,y+H-30,x+W-20,y+H+40],fill=(30,26,29,120))
     base.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(18)))
     base.alpha_composite(mm,(x,y))
