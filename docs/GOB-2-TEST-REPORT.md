@@ -36,7 +36,7 @@ The disconnect test timed out once while a 2.3 GB real Drive download was using 
 
 Bug found and fixed here: Google still served small byte ranges for quota-locked files while refusing whole-file requests, which aria2 always makes first, so aria2 looped on "Download aborted". GOB now checks the whole-file request too and marks the file Quota. GOB does not get around the quota with small ranges.
 
-**Still to do (Sam's rule: each real Drive file at most once per day):** one final real end-to-end check after the quota resets, using the release build (which has the Drive API key, so it also checks Google's MD5).
+**Final check with the release build (2 Dec, run 46832038288, commit 3b43f23):** the packaged app's own engine code and bundled aria2c, with the Drive API key baked into the build, downloaded `Copy of C1224.MP4` (2,349,130,095 bytes) in 251 s (8.9 MiB/s): **Completed, "Google Drive MD5 matched"** (af6941f4be8f844c57e153423ff907ca, same as 1 Dec). Run headless (`scripts/real-test.mjs` against the unpacked `app.asar`) because the UI could not be driven unattended. Note: this was ~20.5 h after the 1 Dec download, not 24 h (see decision 25).
 
 ## 4. UI (plan 8.6)
 Screenshots at 980×680 and full screen in Retro Pink, 80s Coral and Night Matte for Downloads, History and Settings; More panel, link-type chip, bad-link message, remove dialog (Escape closes it, safe default focus), reduced-motion (animations drop to 0 s), first-launch 1.x data note. A real Dropbox folder was downloaded through the UI.

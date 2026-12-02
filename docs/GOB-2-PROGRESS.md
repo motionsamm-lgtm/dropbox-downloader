@@ -14,8 +14,8 @@ Running log for `docs/GOB-2-BUILD-PLAN.md`. If a session is interrupted, continu
 
 ## Next
 1. Apple Silicon Mac job: GitHub gave it no runner 6 times on 1 Dec (`macos-latest` x4, `macos-15`, `macos-26`: "not acquired ... capacity constraints"). Everything else passed in runs 46667046860, 46673254046, 46676592888. Sam chose (1 Dec): retry tomorrow, 2 Dec, together with the real Drive check. No cross-build.
-2. Final real Drive check with the built release app after Google's quota resets (once per file per day; earliest 2 Dec).
+2. Done 2 Dec: real Drive check with the release build, MD5 matched (TEST-REPORT 3; decision 25 - it was 20.5 h, not 24 h, after the last download).
 3. Merge to `main`, run the release workflow with publish on (`gob-v2.0.0`), enable Pages.
 
 ## Blocked / needs Sam
-- Nothing; retrying on 2 Dec.
+- Apple Silicon runner: 7 cancellations on 1-2 Dec; retrying (up to 6 re-runs of run 46832038288).
