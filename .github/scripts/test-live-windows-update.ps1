@@ -27,7 +27,13 @@ do {
   Start-Sleep -Seconds 1
 } while ((Get-Date) -lt $until)
 if ($v -notlike "$Version*") { throw 'The 1.2.4 updater did not install the published version.' }
+# The exe gets its new version before Inno Setup has finished copying the
+# rest and relaunching GOB: wait for the installer to exit first.
+$until = (Get-Date).AddSeconds(180)
+while ((Get-Date) -lt $until -and @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Name -like 'GOB-update*' -or ($_.Path -and $_.Path -like '*\is-*.tmp\*') }).Count) { Start-Sleep -Seconds 1 }
+Start-Sleep -Seconds 5
 Get-Process GOB -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Start-Sleep -Seconds 3
 $s = Start-Process $installed -ArgumentList '--smoke-test' -PassThru
 if (-not $s.WaitForExit(60000) -or $s.ExitCode) { throw 'Updated app failed its smoke test.' }
 Write-Host "PASS: the real GOB 1.2.4 client updated itself to $Version from the public feed."
