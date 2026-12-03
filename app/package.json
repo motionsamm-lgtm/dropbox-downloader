@@ -13,7 +13,8 @@
     "test": "node --test --test-concurrency=1 \"test/*.test.mjs\"",
     "fetch-aria2": "node scripts/fetch-aria2.mjs",
     "dist:win": "node scripts/build.mjs win",
-    "dist:mac": "node scripts/build.mjs mac"
+    "dist:mac": "node scripts/build.mjs mac",
+    "demo": "node scripts/demo-server.mjs"
   },
   "devDependencies": {
     "electron": "45.3.2",
