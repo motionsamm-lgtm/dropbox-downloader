@@ -31,7 +31,8 @@ Two worlds that collide at the switch (shot 10, 0:42).
 ## Cast
 
 - **The Announcer:** booming, overexcited 80s baritone who treats a stuck progress bar like a national tragedy. Fast, leans on CAPITAL words.
-- **Dave, the editor:** mid-30s, headphones round his neck, mug that says "FINAL_final_v3". Overacts everything. Unless Sam supplies footage, build him as a flat illustrated character in the GOB style. In the GOB half he is calm, smug, and somewhere better.
+- **Dave, the editor:** an illustrated creative stuck in his bedroom studio, in the spirit of the "Discord mod" meme setting (affectionate, never mocking his body): dark room lit by RGB LED strips and two glowing monitors, gaming chair, headset round his neck, hoodie, messy hair, energy-drink cans, pizza boxes, sticky notes, a ring light, posters on the wall, a mug that says "FINAL_final_v3". Overacts everything. In the GOB half the same room is tidy, the blinds are open, and he's calm and smug.
+  - **Built as a rigged puppet, not one flat image.** Every part is its own layer and animates on its own: head, eyes (blinks, darts), eyebrows, mouth (lip-sync to his VO lines), torso, each arm, hands, headset, chair (swivels), and every prop (cans topple, pizza boxes stack, monitors flicker, RGB strips cycle, calendar pages fly). No "one image plus camera zoom" shortcuts: the camera can move, but the character and props must act.
 - **GOB, the monitor:** the GOB app icon (`assets/gob-2-icon/coral/icon-1024.png`, source monitor `assets/gob-2-icon/monitor-source.png` on branch gob-2-icon) as a character. Never speaks; its screen talks. Enters like a superhero, hops on every VERIFIED.
 
 ## Script (19 shots, ~1:30)
@@ -62,6 +63,7 @@ Two worlds that collide at the switch (shot 10, 0:42).
 
 ## Screen sources
 
+- **Brutal speed on screen: 10 MB/s.** This is Sam's real number, measured on an 87 Mbps line (87 Mbps ≈ 10.9 MB/s), so GOB is using almost the whole connection. Use `&speed=10`. Never show a higher number.
 - **GOB shots (11–16): the real GOB 2.0 UI** in demo mode, branch `gob-demo-mode`: `cd app; npm run demo`, open `http://127.0.0.1:4321/?demo=<scene>` at 1920×1080, 100% zoom, full screen. Scenes: empty, paste, start, brutal, offline, verified, history, themes. `&autoplay=1`, `&cursor=0`, `&speed=<real MB/s Sam has seen>`. Stills: `app/demo/capture.mjs` (see `app/demo/README.md`). The real UI has no VERIFIED stamp, confetti or Wi-Fi toasts: add those as motion-graphics overlays.
 - **Disaster shots (1, 3–8):** `marketing/infomercial/download-disasters.html` on this branch. `?scene=link|downloading|failed|zero|manager|stuck99|crawl|onebyone`, `?autoplay=1`, `?vhs=0` to turn off the built-in vintage grade. Generic on purpose: no real Dropbox, IDM or FDM interfaces or logos. Sam may swap in his own screenshots of the real apps if he chooses.
 - **Fallback GOB mock:** `marketing/infomercial/gob-screens.html` (same scene names) if demo mode can't run.
