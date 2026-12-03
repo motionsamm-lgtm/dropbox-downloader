@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOB screens for the infomercial</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=DM+Sans:wght@400;500;700&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+/*
+GOB 2.0 screen mock for the "Tired of Downloading?" infomercial.
+Stage is 1920x1080, scaled to fit the window. Capture at 1920x1080.
+URL: ?scene=paste (empty, paste, start, brutal, offline, verified, history, themes)
+     ?autoplay=1 plays every scene in order. ?speed=64 sets the Brutal MB/s shown (use your real number).
+Keys: Right/Left = next/previous scene, 1-8 = jump, Space = replay scene, H = toggle help.
+*/
+:root{--ink:#1E1A1D;--cream:#FFF8F2;--panel:#FFF1E6;--muted:#4A4248;--bg:#FF8AD8;--shadow:#5BBFBA;--accent:#D9B8FF;--fill:#5BBFBA;--screen:#7FE3DC;--sun:#FFE9A8;--mint:#BDEBD9}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#111;overflow:hidden}
+body{font-family:'DM Sans',system-ui,sans-serif;color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center;background:var(--bg);transition:background .6s ease;overflow:hidden}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>")}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(30,26,29,.12) 3px,transparent 3.5px);background-size:48px 48px}
+.win{position:absolute;left:160px;top:80px;width:1600px;height:920px;background:var(--cream);border:3px solid var(--ink);border-radius:28px;box-shadow:12px 12px 0 var(--ink);overflow:hidden;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:3px solid var(--ink)}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:52px;height:52px}
+.brand b{font-family:'Bricolage Grotesque';font-size:28px;line-height:1;display:block}
+.px{font-family:Silkscreen,monospace;letter-spacing:1px}
+.brand span{font-size:12px;color:var(--muted)}
+.lights{display:flex;gap:10px}.lights i{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.body{flex:1;display:flex;min-height:0}
+nav{width:270px;padding:26px 22px;border-right:3px solid var(--ink);background:var(--panel);display:flex;flex-direction:column;gap:14px}
+.tab{display:flex;gap:12px;align-items:center;padding:14px 18px;border:3px solid transparent;border-radius:16px;font-weight:700;font-size:19px;transition:all .3s cubic-bezier(.2,1.4,.4,1)}
+.tab.on{background:var(--accent);border-color:var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.speedbox{margin-top:auto;padding:18px;border-radius:16px;background:var(--ink);color:var(--screen)}
+.speedbox .v{font-size:27px;margin-top:8px;white-space:nowrap}
+.speedbox small{display:block;font-size:11px;margin-top:8px;color:#CFC6CB}
+main{flex:1;padding:30px 36px;display:flex;flex-direction:column;gap:24px;min-width:0;position:relative}
+.card{background:#fff;border:3px solid var(--ink);border-radius:24px;padding:26px 28px;box-shadow:7px 7px 0 var(--shadow);transition:box-shadow .4s}
+h1{margin:0;font-family:'Bricolage Grotesque';font-size:40px;letter-spacing:-1px}
+.row{display:flex;gap:16px;align-items:center}
+.input{flex:1;height:64px;border:3px solid var(--ink);border-radius:16px;background:var(--cream);display:flex;align-items:center;padding:0 20px;font-size:19px;font-weight:500;overflow:hidden;white-space:nowrap;transition:box-shadow .2s}
+.input.focus{box-shadow:5px 5px 0 var(--ink)}
+.input .ph{color:#8C8287}
+.caret{display:inline-block;width:2px;height:26px;background:var(--ink);margin-left:2px;animation:blink 1s steps(2) infinite;vertical-align:middle}
+@keyframes blink{50%{opacity:0}}
+.btn{height:64px;padding:0 34px;border:3px solid var(--ink);border-radius:999px;background:var(--accent);box-shadow:5px 5px 0 var(--ink);font-weight:700;font-size:20px;display:flex;align-items:center;transition:transform .12s ease,box-shadow .12s ease}
+.btn.press{transform:translate(4px,4px);box-shadow:0 0 0 var(--ink)}
+.chip{display:inline-block;padding:6px 12px;border:2.5px solid var(--ink);border-radius:999px;background:var(--sun);font-size:12px}
+.chip.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pop{from{transform:scale(0);opacity:0}to{transform:none;opacity:1}}
+.opts{display:flex;gap:26px;align-items:center;margin-top:18px;font-size:17px}
+.toggle{display:flex;align-items:center;gap:12px;font-weight:700}
+.track{position:relative;width:62px;height:34px;border:3px solid var(--ink);border-radius:999px;background:#E4DAD2;transition:background .3s}
+.knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--cream);border:2.5px solid var(--ink);transition:left .35s cubic-bezier(.3,1.6,.5,1)}
+.toggle.on .track{background:var(--fill)}.toggle.on .knob{left:31px}
+.seg{display:flex;border:3px solid var(--ink);border-radius:999px;overflow:hidden;font-weight:700;font-size:15px}
+.seg span{padding:8px 18px}.seg span:first-child{background:var(--accent);border-right:3px solid var(--ink)}
+.qhead{display:flex;justify-content:space-between;align-items:center}
+.qhead h2{margin:0;font-family:'Bricolage Grotesque';font-size:30px}
+.job{position:relative;background:#fff;border:3px solid var(--ink);border-radius:22px;padding:22px 24px;box-shadow:7px 7px 0 var(--shadow)}
+.job.in{animation:cardIn .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(.96)}to{opacity:1;transform:none}}
+.jtop{display:flex;align-items:center;gap:18px}
+.badge{width:58px;height:58px;border:3px solid var(--ink);border-radius:15px;background:#A9DDF7;display:flex;align-items:center;justify-content:center;font-size:20px}
+.jname{flex:1}.jname b{font-size:22px;display:block}.jname span{font-size:16px;color:var(--muted)}
+.status{padding:7px 12px;border:2.5px solid var(--ink);border-radius:999px;font-size:13px;background:var(--accent);transition:background .3s}
+.pbar{margin-top:18px;height:28px;border:3px solid var(--ink);border-radius:999px;background:var(--panel);overflow:hidden}
+.pfill{height:100%;width:0;background-color:var(--fill);border-right:3px solid var(--ink)}
+.pfill.run{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.45) 0 10px,transparent 10px 20px);background-size:28.3px 28.3px;animation:slide .9s linear infinite}
+.pfill.fast{animation-duration:.35s}
+@keyframes slide{to{background-position:28.3px 0}}
+.readout{display:flex;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--muted)}
+.files{overflow:hidden;max-height:0;transition:max-height .7s cubic-bezier(.2,1,.3,1),margin .5s;border-top:2.5px dashed transparent}
+.files.open{max-height:330px;margin-top:16px;border-top-color:var(--ink);padding-top:12px}
+.f{display:flex;align-items:center;gap:16px;font-size:16px;padding:5px 0}
+.f span{flex:1}.f .mini{width:240px;height:14px;border:2.5px solid var(--ink);border-radius:999px;overflow:hidden;background:var(--panel)}
+.f .mini i{display:block;height:100%;width:0;background:var(--fill)}
+.f em{width:64px;text-align:right;font-style:normal;font-size:13px}
+.stamp{position:absolute;right:120px;top:-26px;padding:12px 26px;border:4px solid var(--ink);border-radius:14px;background:var(--mint);font-family:Silkscreen;font-size:30px;transform:rotate(-8deg) scale(0);opacity:0;box-shadow:5px 5px 0 var(--ink)}
+.stamp.go{animation:stamp .55s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes stamp{0%{transform:rotate(-8deg) scale(2.4);opacity:0}100%{transform:rotate(-8deg) scale(1);opacity:1}}
+.conf{position:absolute;width:14px;height:14px;border:2px solid var(--ink);animation:conf 1.4s cubic-bezier(.2,.8,.4,1) forwards}
+@keyframes conf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.toasts{position:absolute;right:60px;bottom:60px;display:flex;flex-direction:column;gap:14px;align-items:flex-end}
+.toast{display:flex;gap:14px;align-items:center;padding:16px 22px;background:var(--ink);color:var(--cream);border-radius:16px;font-size:18px;font-weight:700;box-shadow:6px 6px 0 var(--shadow);animation:toast .5s cubic-bezier(.2,1.4,.4,1) both}
+.toast .dot{width:14px;height:14px;border-radius:50%;background:var(--sun)}
+@keyframes toast{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+.view{display:none;flex-direction:column;gap:24px}.view.on{display:flex;animation:fade .45s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hrow{display:flex;align-items:center;gap:18px;padding:18px 22px;border-bottom:2.5px solid var(--ink);font-size:18px}
+.hrow:last-child{border-bottom:0}.hrow b{flex:1}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.th{padding:14px;border:3px solid var(--ink);border-radius:18px;background:var(--cream);box-shadow:4px 4px 0 var(--ink);transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+.th.on{transform:translateY(-6px);border-width:5px}
+.th div{height:120px;border:3px solid var(--ink);border-radius:12px}
+.th p{margin:10px 0 0;font-weight:700;font-size:18px}
+.cursor{position:absolute;left:0;top:0;width:44px;height:44px;z-index:50;transition:transform .9s cubic-bezier(.65,0,.35,1);pointer-events:none;filter:drop-shadow(3px 3px 0 rgba(30,26,29,.35))}
+.cursor.click svg{transform:scale(.85)}
+#help{position:fixed;left:12px;bottom:12px;color:#fff;font:12px/1.5 monospace;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:6px}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div class="dots"></div>
+ <div class="win">
+  <div class="bar">
+   <div class="brand"><img src="GOB-icon.png" alt=""><div><b>GOB</b><span class="px">GRAB OUR BYTES · 2.0</span></div></div>
+   <div class="lights"><i style="background:var(--sun)"></i><i style="background:var(--accent)"></i><i style="background:#FF8A80"></i></div>
+  </div>
+  <div class="body">
+   <nav>
+    <div class="tab on" data-tab="downloads"><span class="px">↓</span>Downloads</div>
+    <div class="tab" data-tab="history"><span class="px">≡</span>History</div>
+    <div class="tab" data-tab="settings"><span class="px">⚙</span>Settings</div>
+    <div class="speedbox"><div class="px" style="font-size:12px">TOTAL SPEED</div><div class="v px" id="total">0.0 MB/S</div><small class="px" id="active">0 ACTIVE · 0 CONN</small></div>
+   </nav>
+   <main>
+    <div class="view on" id="v-downloads">
+     <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:18px"><h1>Paste a link, grab the bytes.</h1><span class="chip px" id="chip" style="visibility:hidden">DROPBOX FOLDER</span></div>
+      <div class="row"><div class="input" id="input"><span class="ph" id="ph">https://www.dropbox.com/scl/fo/…</span><span id="typed"></span><span class="caret" id="caret" style="display:none"></span></div><div class="btn" id="start">Start download</div></div>
+      <div class="opts"><span style="color:var(--muted)">Save to <b style="color:var(--ink)">D:\Footage</b></span><div class="toggle" id="brutal"><div class="track"><div class="knob"></div></div>Brutal speed</div><div class="seg"><span>Folder</span><span>One ZIP</span></div></div>
+     </div>
+     <div class="qhead"><h2>Queue <span class="px" style="font-size:16px" id="qcount">[0]</span></h2></div>
+     <div id="queue"></div>
+    </div>
+    <div class="view" id="v-history">
+     <h1>History</h1>
+     <div class="card" style="padding:0;overflow:hidden">
+      <div class="hrow"><span class="badge px" style="width:44px;height:44px;font-size:15px">DB</span><b>Brand Reel Footage</b><span style="color:var(--muted)">47 files · 48.2 GB · Today</span><span class="status px" style="background:var(--mint)">VERIFIED</span></div>
+      <div class="hrow"><span class="badge px" style="width:44px;height:44px;font-size:15px">DB</span><b>Client_Interview_4K.mov</b><span style="color:var(--muted)">18.4 GB · Today</span><span class="status px" style="background:var(--mint)">VERIFIED</span></div>
+      <div class="hrow"><span class="badge px" style="width:44px;height:44px;font-size:15px">DB</span><b>Wedding_Teaser_Selects</b><span style="color:var(--muted)">22 files · 41.0 GB · Yesterday</span><span class="status px" style="background:var(--mint)">VERIFIED</span></div>
+      <div class="hrow"><span class="badge px" style="width:44px;height:44px;font-size:15px">DB</span><b>Moodboard Assets</b><span style="color:var(--muted)">64 files · 3.1 GB · Mon</span><span class="status px" style="background:var(--mint)">VERIFIED</span></div>
+     </div>
+    </div>
+    <div class="view" id="v-settings">
+     <h1>Settings</h1>
+     <div class="card"><h2 style="margin:0 0 18px;font-size:22px">Theme</h2>
+      <div class="themes">
+       <div class="th" data-th="pink"><div style="background:#FF8AD8"></div><p>Retro Pink</p></div>
+       <div class="th" data-th="coral"><div style="background:#FF5A4E"></div><p>80s Coral</p></div>
+       <div class="th" data-th="matte"><div style="background:#2A2629"></div><p>Night Matte</p></div>
+      </div>
+     </div>
+    </div>
+    <div class="toasts" id="toasts"></div>
+   </main>
+  </div>
+ </div>
+ <div class="cursor" id="cursor"><svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 8.5-6.6 1.6L9.6 19z" fill="#fff" stroke="#1E1A1D" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+</div>
+<div id="help">scene: <span id="sname"></span> · ←/→ scenes · 1-8 jump · space replay · H hide</div>
+<script>
+{
+const $=s=>document.querySelector(s), stage=$('#stage');
+const fit=()=>{const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${k})`};addEventListener('resize',fit);fit();
+const Q=new URLSearchParams(location.search);
+const BRUTAL=+Q.get('speed')||64, NORMAL=Math.round(BRUTAL*0.4*10)/10;
+const LINK='https://www.dropbox.com/scl/fo/7k2x9q/Brand_Reel_Footage?dl=0';
+const FILES=['A-CAM/C0042.MP4','A-CAM/C0043.MP4','B-CAM/C0101.MP4','B-CAM/C0102.MP4','DRONE/DJI_0007.MP4','AUDIO/Zoom_Day1.wav'];
+const THEMES={pink:{bg:'#FF8AD8',shadow:'#5BBFBA',accent:'#D9B8FF',fill:'#5BBFBA',screen:'#7FE3DC'},coral:{bg:'#FF5A4E',shadow:'#1E1A1D',accent:'#FFE9A8',fill:'#FF5A4E',screen:'#FFB199'},matte:{bg:'#2A2629',shadow:'#FF8AD8',accent:'#D9B8FF',fill:'#FF8AD8',screen:'#FF8AD8'}};
+let timers=[],raf=0,job=null;
+const later=(ms,f)=>timers.push(setTimeout(f,ms));
+const clear=()=>{timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf)};
+function theme(k){const t=THEMES[k];for(const p in t)document.documentElement.style.setProperty('--'+p,t[p]);document.querySelectorAll('.th').forEach(e=>e.classList.toggle('on',e.dataset.th===k))}
+function tab(k){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.tab===k));document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+k))}
+function cursor(sel,dx=0,dy=0,click){const r=$(sel).getBoundingClientRect(),s=stage.getBoundingClientRect(),k=s.width/1920;const x=(r.left-s.left)/k+r.width/(2*k)+dx,y=(r.top-s.top)/k+r.height/(2*k)+dy;const c=$('#cursor');c.style.transform=`translate(${x}px,${y}px)`;if(click)later(950,()=>{c.classList.add('click');later(160,()=>c.classList.remove('click'))})}
+function toast(text,color){const t=document.createElement('div');t.className='toast';t.innerHTML=`<span class="dot" style="background:${color||'var(--sun)'}"></span>${text}`;$('#toasts').append(t);later(2600,()=>{t.style.transition='opacity .4s,transform .4s';t.style.opacity=0;t.style.transform='translateY(20px)';later(400,()=>t.remove())})}
+function setLink(full){$('#ph').style.display=full?'none':'';$('#typed').textContent=full?LINK:'';$('#chip').style.visibility=full?'visible':'hidden';$('#chip').classList.remove('pop')}
+function makeJob(pct,speedMode,open,anim){
+ $('#queue').innerHTML=`<div class="job ${anim?'in':''}" id="job"><div class="stamp" id="stamp">VERIFIED</div><div class="jtop"><div class="badge px">DB</div><div class="jname"><b>Brand Reel Footage</b><span>Folder · 47 files · 48.2 GB · Dropbox</span></div><span class="status px" id="st">DOWNLOADING</span></div><div class="pbar"><div class="pfill run" id="pf"></div></div><div class="readout px"><span id="ro"></span><span>SHOW FILES</span></div><div class="files ${open?'open':''}" id="files">${FILES.map((f,i)=>`<div class="f"><span>${f}</span><div class="mini"><i id="m${i}"></i></div><em class="px" id="e${i}"></em></div>`).join('')}</div></div>`;
+ $('#qcount').textContent='[1]';
+ job={pct,speed:0,target:speedMode==='brutal'?BRUTAL:NORMAL,paused:false,done:false};
+ draw();loop();
+}
+function draw(){if(!job)return;const p=Math.min(100,job.pct);$('#pf').style.width=p+'%';
+ FILES.forEach((f,i)=>{const fp=job.done?100:Math.max(0,Math.min(100,(p*1.25-i*8)));$('#m'+i).style.width=fp+'%';$('#e'+i).textContent=fp>=100?'DONE':Math.floor(fp)+'%'});
+ const conns=job.target===BRUTAL?16:8,left=Math.max(1,Math.round((100-p)/100*48.2*1024/Math.max(job.speed,1)/60));
+ $('#ro').textContent=job.done?'VERIFIED · SAVED TO D:\\FOOTAGE':job.paused?Math.floor(p)+'% · PAUSED · PROGRESS SAVED':Math.floor(p)+'% · '+job.speed.toFixed(1)+' MB/S · '+left+' MIN LEFT · '+conns+' CONN';
+ $('#total').textContent=job.speed.toFixed(1)+' MB/S';$('#active').textContent=(job.done?0:1)+' ACTIVE · '+(job.paused||job.done?0:conns)+' CONN'}
+function loop(){let last=performance.now();const step=t=>{const dt=(t-last)/1000;last=t;if(job&&!job.paused&&!job.done){job.speed+=(job.target*(0.94+Math.random()*0.08)-job.speed)*Math.min(1,dt*2.2);job.pct+=job.speed*dt*(job.rate||0.06)}else if(job){job.speed+=(0-job.speed)*Math.min(1,dt*6)}draw();raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step)}
+function finish(){job.done=true;job.pct=100;$('#pf').classList.remove('run','fast');$('#st').textContent='VERIFIED';$('#st').style.background='var(--mint)';$('#stamp').classList.add('go');
+ const j=$('#job');for(let i=0;i<40;i++){const c=document.createElement('i');c.className='conf';const cols=['#FF8AD8','#5BBFBA','#FFE9A8','#D9B8FF','#FF5A4E'];c.style.cssText=`left:${50+Math.random()*10-5}%;top:40%;background:${cols[i%5]};--x:${(Math.random()-.5)*900}px;--y:${-120-Math.random()*320}px;--r:${Math.random()*720}deg`;j.append(c)}
+ toast('Brand Reel Footage · all 47 files verified','var(--mint)')}
+function base(){clear();job=null;$('#queue').innerHTML='';$('#qcount').textContent='[0]';$('#toasts').innerHTML='';tab('downloads');theme('pink');setLink(false);$('#caret').style.display='none';$('#input').classList.remove('focus');$('#brutal').classList.remove('on');$('#cursor').style.transform='translate(1500px,1000px)';$('#total').textContent='0.0 MB/S';$('#active').textContent='0 ACTIVE · 0 CONN';loop()}
+const SCENES={
+ empty(){base()},
+ paste(){base();cursor('#input',-300,0,true);later(1000,()=>{$('#input').classList.add('focus');$('#ph').style.display='none';$('#caret').style.display='';let i=0;const t=setInterval(()=>{$('#typed').textContent=LINK.slice(0,i+=3);if(i>=LINK.length){clearInterval(t);$('#chip').style.visibility='visible';$('#chip').classList.add('pop')}},28);timers.push(t)})},
+ start(){base();setLink(true);cursor('#start',0,0,true);later(1000,()=>{$('#start').classList.add('press');later(160,()=>$('#start').classList.remove('press'));makeJob(0,'normal',false,true);job.rate=.035;later(1100,()=>$('#files').classList.add('open'))})},
+ brutal(){base();setLink(true);makeJob(18,'normal',true);job.rate=.03;job.speed=NORMAL;cursor('#brutal .track',0,0,true);later(1000,()=>{$('#brutal').classList.add('on');job.target=BRUTAL;$('#pf').classList.add('fast')})},
+ offline(){base();setLink(true);$('#brutal').classList.add('on');makeJob(61.6,'brutal',true);job.rate=.025;job.speed=BRUTAL;$('#pf').classList.add('fast');
+  later(900,()=>{job.paused=true;job.pct=63;$('#pf').classList.remove('run','fast');$('#st').textContent='PAUSED';$('#st').style.background='var(--sun)';toast('Wi-Fi disconnected · progress saved')});
+  later(3200,()=>{job.paused=false;$('#pf').classList.add('run','fast');$('#st').textContent='DOWNLOADING';$('#st').style.background='var(--accent)';toast('Back online · continuing from '+Math.floor(job.pct)+'%','var(--mint)')})},
+ verified(){base();setLink(true);$('#brutal').classList.add('on');makeJob(95.5,'brutal',true);job.rate=.012;job.speed=BRUTAL;$('#pf').classList.add('fast');
+  const w=()=>{if(job.pct>=99&&!job.held){job.held=1;job.paused=true;$('#pf').classList.remove('fast');later(900,()=>{finish()});return}if(!job.held)timers.push(setTimeout(w,50))};w()},
+ history(){base();later(300,()=>tab('history'))},
+ themes(){base();tab('settings');['coral','matte','pink'].forEach((k,i)=>later(900+i*1300,()=>theme(k)))}
+};
+const ORDER=Object.keys(SCENES),DUR={empty:1500,paste:4200,start:5200,brutal:5000,offline:6000,verified:5200,history:3000,themes:5000};
+let cur=Math.max(0,ORDER.indexOf(Q.get('scene')||'empty'));
+function go(i){cur=(i+ORDER.length)%ORDER.length;$('#sname').textContent=ORDER[cur];SCENES[ORDER[cur]]()}
+window.GOB={go:name=>go(ORDER.indexOf(name)),scenes:ORDER,durations:DUR};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(cur+1);else if(e.key==='ArrowLeft')go(cur-1);else if(e.key===' ')go(cur);else if(/^[1-8]$/.test(e.key))go(+e.key-1);else if(e.key.toLowerCase()==='h')$('#help').hidden=!$('#help').hidden});
+if(Q.get('autoplay')){$('#help').hidden=true;const run=i=>{go(i);if(i<ORDER.length-1)setTimeout(()=>run(i+1),DUR[ORDER[i]])};run(0)}else go(cur);
+if(Q.get('clean'))$('#help').hidden=true;
+}
+</script>
+</body>
+</html>
