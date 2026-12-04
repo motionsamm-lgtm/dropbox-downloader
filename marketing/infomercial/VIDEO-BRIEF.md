@@ -1,5 +1,7 @@
 # GOB — "Tired of Downloading?" 80s infomercial: video brief
 
+> **Superseded on 4 Dec 2026 by VIDEO-BRIEF-v2.md.** Kept for reference only.
+
 Source of truth for the edit. Script approved by Sam on 3 Dec 2026 (live doc: https://claude.ai/artifact/Uwjmz84R1NEYP6EiDZKAze).
 
 ## The idea
